@@ -609,11 +609,13 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 .chart-grid text, .chart-number { fill: #8ea7c7; font-size: 12px; font-weight: 570; font-variant-numeric: tabular-nums; }
 .chart-number { fill: #aec5df; font-size: 13px; }
 .chart-number--up { fill: #a6ffb6; font-weight: 740; }
-.chart-number--risk { fill: #ff9c86; font-weight: 740; }
+.chart-number--down { fill: #ff9c86; font-weight: 740; }
+.chart-number--crown { fill: #ffd56e; font-weight: 740; }
 .chart-tick { stroke: #4e79a1ac; stroke-width: 1; }
 .plot-reveal { animation: plot-in .85s .34s ease-out both; }
 .chart-signal { --signal: #75ffaa; --signal-bg: #217347; }
-.chart-signal--risk { --signal: #ff6d63; --signal-bg: #b3283c; }
+.chart-signal--down { --signal: #ff6d63; --signal-bg: #b3283c; }
+.chart-signal--crown { --signal: #FFBF2F; --signal-bg: #855D12; }
 .chart-signal-stem { stroke: var(--signal); stroke-width: 1.2; opacity: .54; stroke-dasharray: 3 5; }
 .chart-signal-halo { stroke: var(--signal); stroke-width: 1; fill: var(--signal-bg); fill-opacity: .32; }
 .chart-signal-disc { stroke: var(--signal); stroke-width: 1.5; fill: var(--signal-bg); }

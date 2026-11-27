@@ -1,6 +1,6 @@
-import { ExternalLink, LoaderCircle, RotateCcw, Save, Table, X } from "lucide-react";
+import { RotateCcw, Save, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_DATES, defaultDepartments, formatDate, percent, signedChange } from "./dashboard-data";
+import { DEFAULT_CRITICAL_THRESHOLD, DEFAULT_DATES, defaultDepartments, formatDate, percent, signedChange } from "./dashboard-data";
 import type { Department } from "./dashboard-data";
 import { useReport } from "./report-context";
 
@@ -14,16 +14,14 @@ const toDraft = (list: Pick<Department, "id" | "before" | "after">[]): DraftRow[
   list.map(({ id, before, after }) => ({ id, before: before.toFixed(2), after: after.toFixed(2) }));
 
 export default function SettingsDialog({ open, onClose }: Props) {
-  const { departments, dates, sheet, saveReport, connectSheet } = useReport();
+  const { departments, dates, criticalThreshold, saveReport } = useReport();
   const modal = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const linkInput = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [dateBefore, setDateBefore] = useState("");
   const [dateAfter, setDateAfter] = useState("");
+  const [criticalInput, setCriticalInput] = useState(String(DEFAULT_CRITICAL_THRESHOLD));
   const [error, setError] = useState("");
-  const [tableOpen, setTableOpen] = useState(false);
-  const [tableUrl, setTableUrl] = useState("");
 
   useEffect(() => {
     const dialog = modal.current;
@@ -35,17 +33,12 @@ export default function SettingsDialog({ open, onClose }: Props) {
       setRows(toDraft(departments));
       setDateBefore(dates.before);
       setDateAfter(dates.after);
+      setCriticalInput(String(criticalThreshold));
       setError("");
-      setTableUrl(sheet.url);
-      setTableOpen(false);
     }
     // Черновик создаётся заново при каждом открытии окна.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-
-  useEffect(() => {
-    if (tableOpen) linkInput.current?.focus();
-  }, [tableOpen]);
 
   const parsed = rows.map((row) => ({ id: row.id, before: parseValue(row.before), after: parseValue(row.after) }));
   const valid = rows.length > 0 && parsed.every((row) => isValidValue(row.before) && isValidValue(row.after));
@@ -55,9 +48,6 @@ export default function SettingsDialog({ open, onClose }: Props) {
   const totalAfter = totalOf("after");
   const totalDelta = totalAfter - totalBefore;
 
-  const statusTone = sheet.status === "error" ? "error" : sheet.status === "ready" ? "done" : "loading";
-  const statusText = sheet.status === "loading" ? "Загружаем таблицу…" : sheet.message;
-
   function updateRow(id: number, key: "before" | "after", value: string) {
     setRows((previous) => previous.map((row) => row.id === id ? { ...row, [key]: value } : row));
   }
@@ -66,19 +56,8 @@ export default function SettingsDialog({ open, onClose }: Props) {
     setRows(toDraft(defaultDepartments));
     setDateBefore(DEFAULT_DATES.before);
     setDateAfter(DEFAULT_DATES.after);
+    setCriticalInput(String(DEFAULT_CRITICAL_THRESHOLD));
     setError("");
-  }
-
-  async function loadFromTable() {
-    try {
-      const data = await connectSheet(tableUrl);
-      setRows(toDraft(data.departments));
-      setDateBefore(data.dates.before);
-      setDateAfter(data.dates.after);
-      setError("");
-    } catch {
-      // Сообщение об ошибке уже выведено в статусе подключения.
-    }
   }
 
   function save() {
@@ -94,10 +73,16 @@ export default function SettingsDialog({ open, onClose }: Props) {
       setError("Проценты должны быть числами от 0 до 100.");
       return;
     }
+    const nextCriticalThreshold = parseValue(criticalInput);
+    if (!criticalInput.trim() || !isValidValue(nextCriticalThreshold)) {
+      setError("Критический показатель должен быть числом от 0 до 100 п.п.");
+      return;
+    }
     const notes = new Map(departments.map((item) => [item.id, item.note]));
     saveReport(
       parsed.map((row) => ({ id: row.id, before: round2(row.before), after: round2(row.after), note: notes.get(row.id) })),
       { before: dateBefore, after: dateAfter },
+      round2(nextCriticalThreshold),
     );
     onClose();
   }
@@ -111,84 +96,15 @@ export default function SettingsDialog({ open, onClose }: Props) {
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <div className="dialog-inner">
-        <div className="dialog-corner">
-          <button ref={closeButton} type="button" className="dialog-close" aria-label="Закрыть" onClick={onClose}>
-            <X size={21} />
-          </button>
-          <button
-            type="button"
-            className="sheet-toggle"
-            aria-expanded={tableOpen}
-            aria-controls="sheet-panel"
-            onClick={() => setTableOpen((value) => !value)}
-          >
-            <Table size={16} strokeWidth={1.8} aria-hidden="true" /> Таблица
-          </button>
-        </div>
+        <button ref={closeButton} type="button" className="dialog-close" aria-label="Закрыть" onClick={onClose}>
+          <X size={21} />
+        </button>
 
         <p className="dialog-kicker">Редактирование отчёта</p>
         <h2 id="settings-title">Настройки</h2>
         <p className="dialog-description">
           Измените проценты отделов и даты сравнения. После сохранения обновятся лидеры, отстающие, общий показатель и график.
         </p>
-
-        {tableOpen && (
-          <div className="sheet-panel" id="sheet-panel">
-            <label className="field">
-              <span>Ссылка на Google Таблицу</span>
-              <div className="sheet-row">
-                <input
-                  ref={linkInput}
-                  type="url"
-                  inputMode="url"
-                  spellCheck={false}
-                  placeholder="https://docs.google.com/spreadsheets/d/…"
-                  value={tableUrl}
-                  onChange={(event) => setTableUrl(event.target.value)}
-                  onKeyDown={(event) => { if (event.key === "Enter") void loadFromTable(); }}
-                />
-                <button
-                  type="button"
-                  className="dialog-primary"
-                  aria-disabled={sheet.status === "loading"}
-                  onClick={() => void loadFromTable()}
-                >
-                  {sheet.status === "loading" && <LoaderCircle className="animate-spin motion-reduce:animate-none" size={15} aria-hidden="true" />}
-                  Загрузить
-                </button>
-              </div>
-            </label>
-
-            {statusText && <p className={`sheet-status sheet-status--${statusTone}`} role="status">{statusText}</p>}
-            {sheet.url && (
-              <a className="sheet-link" href={sheet.url} target="_blank" rel="noreferrer">
-                <ExternalLink size={13} aria-hidden="true" /> Открыть таблицу
-              </a>
-            )}
-
-            <div className="sheet-map">
-              <p className="sheet-map-title">Как заполнить таблицу · лист 1 · диапазон A1:C16</p>
-              <table>
-                <thead>
-                  <tr><th aria-hidden="true" /><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th></tr>
-                </thead>
-                <tbody>
-                  <tr><th scope="row">1</th><td>Отдел</td><td>2025-11-03</td><td>2025-12-01</td></tr>
-                  <tr><th scope="row">2</th><td>1</td><td>98.00</td><td>94.80</td></tr>
-                  <tr><th scope="row">3</th><td>2</td><td>95.30</td><td>96.40</td></tr>
-                  <tr><th scope="row">…</th><td>…</td><td>…</td><td>…</td></tr>
-                  <tr><th scope="row">16</th><td>15</td><td>96.80</td><td>97.20</td></tr>
-                </tbody>
-              </table>
-              <ul className="sheet-notes">
-                <li>B1 и C1 — даты срезов, удобнее всего в формате ГГГГ-ММ-ДД.</li>
-                <li>Строки 2–16 — отделы 1–15: процент на первую дату и на вторую.</li>
-                <li>Доступ: «Файл → Доступ» — «Все, у кого есть ссылка», режим «Читатель».</li>
-                <li>Лишние столбцы и строки не мешают — читаются только A, B и C.</li>
-              </ul>
-            </div>
-          </div>
-        )}
 
         <div className="settings-dates">
           <label className="field">
@@ -251,6 +167,27 @@ export default function SettingsDialog({ open, onClose }: Props) {
           <span className={`settings-delta ${valid ? totalDelta < 0 ? "is-down" : "is-up" : ""}`}>
             {valid ? signedChange(totalDelta, 1) : ""}
           </span>
+        </div>
+
+        <div className="settings-critical">
+          <div>
+            <label htmlFor="critical-threshold">Критический показатель</label>
+            <p id="critical-help">Порог роста или падения для маркеров на графике</p>
+          </div>
+          <div className="settings-critical-value">
+            <input
+              id="critical-threshold"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="100"
+              step="0.01"
+              value={criticalInput}
+              onChange={(event) => setCriticalInput(event.target.value)}
+              aria-describedby="critical-help"
+            />
+            <span>п.п.</span>
+          </div>
         </div>
 
         {error && <p className="settings-error" role="alert">{error}</p>}

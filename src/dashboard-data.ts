@@ -13,6 +13,7 @@ export type PeriodDates = {
 };
 
 export const DEFAULT_DATES: PeriodDates = { before: "2025-11-03", after: "2025-12-01" };
+export const DEFAULT_CRITICAL_THRESHOLD = 3;
 
 export const defaultDepartments: Department[] = [
   { id: 1, before: 98, after: 94.8 },
@@ -32,10 +33,19 @@ export const defaultDepartments: Department[] = [
   { id: 15, before: 96.8, after: 97.2 },
 ];
 
-export const featuredDepartments = new Set([4, 6, 10]);
-
 export const percent = (number: number, digits = 2) => `${number.toFixed(digits)}%`;
 export const difference = ({ before, after }: Department) => Number((after - before).toFixed(2));
+
+export type ChartSignal = "up" | "down" | "crown" | null;
+
+export function getChartSignal(department: Department, criticalThreshold: number): ChartSignal {
+  if (department.before === 100 && department.after === 100) return "crown";
+
+  const change = difference(department);
+  if (change > 0 && change >= criticalThreshold) return "up";
+  if (change < 0 && -change >= criticalThreshold) return "down";
+  return null;
+}
 
 export const average = (list: Department[], series: Series) =>
   list.reduce((sum, department) => sum + department[series], 0) / list.length;

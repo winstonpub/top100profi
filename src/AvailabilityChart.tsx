@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { difference, featuredDepartments, formatDate, percent, signedChange } from "./dashboard-data";
+import { difference, formatDate, getChartSignal, percent, signedChange } from "./dashboard-data";
 import type { Series } from "./dashboard-data";
 import { useReport } from "./report-context";
 
@@ -20,7 +20,7 @@ type ChartProps = {
 };
 
 export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
-  const { departments, dates } = useReport();
+  const { departments, dates, criticalThreshold } = useReport();
   const [visible, setVisible] = useState({ before: true, after: true });
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
@@ -31,8 +31,10 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
   const aquaGlow = `${uid}-aqua`;
   const greenGlow = `${uid}-green`;
   const redGlow = `${uid}-red`;
+  const goldGlow = `${uid}-gold`;
   const areaId = `${uid}-area`;
   const axisId = `${uid}-axis`;
+  const signals = departments.map((item) => getChartSignal(item, criticalThreshold));
 
   const domain = useMemo(() => {
     const values = departments.flatMap((item) => [item.before, item.after]);
@@ -67,6 +69,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
   const activeIndex = activeItem ? departments.indexOf(activeItem) : -1;
   const activeX = xAt(activeIndex);
   const activeY = activeItem ? yAt(activeItem[visible.after ? "after" : "before"]) : 0;
+  const activeSignal = activeIndex >= 0 ? signals[activeIndex] : null;
   const activePixel = activeX / WIDTH * viewport.canvas;
   const tooltipInside = activePixel >= viewport.left && activePixel <= viewport.left + viewport.width;
   const tooltipX = Math.min(viewport.left + viewport.width - 74, Math.max(viewport.left + 74, activePixel));
@@ -164,6 +167,9 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
               <filter id={redGlow} x="-70%" y="-70%" width="240%" height="240%">
                 <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#ff4b52" floodOpacity=".9" />
               </filter>
+              <filter id={goldGlow} x="-70%" y="-70%" width="240%" height="240%">
+                <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#FFBF2F" floodOpacity=".9" />
+              </filter>
             </defs>
 
             <g aria-hidden="true" className="chart-grid">
@@ -196,20 +202,23 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
                   {departments.map(({ id, after }, index) => {
                     const x = xAt(index);
                     const y = yAt(after);
-                    const risk = id === 6;
-                    if (!featuredDepartments.has(id)) {
+                    const signal = signals[index];
+                    if (!signal) {
                       return <circle key={id} cx={x} cy={y} r="4.1" fill="#c4ffbd" stroke="#59f5a0" filter={`url(#${greenGlow})`} />;
                     }
+                    const glow = signal === "down" ? redGlow : signal === "crown" ? goldGlow : greenGlow;
                     return (
-                      <g key={id} className={risk ? "chart-signal chart-signal--risk" : "chart-signal"}>
-                        <line x1={x} x2={x} y1={risk ? 75 : y} y2={AXIS + 3} className="chart-signal-stem" />
-                        <g transform={`translate(${x} ${y})`} filter={`url(#${risk ? redGlow : greenGlow})`}>
+                      <g key={id} className={`chart-signal chart-signal--${signal}`} data-department={id}>
+                        <line x1={x} x2={x} y1={y} y2={AXIS + 3} className="chart-signal-stem" />
+                        <g transform={`translate(${x} ${y})`} filter={`url(#${glow})`}>
                           <circle r="13" className="chart-signal-halo" />
                           <circle r="9.6" className="chart-signal-disc" />
-                          {risk ? (
+                          {signal === "down" ? (
                             <path d="M0 -4.6 V.8 M0 4.4 v.35" stroke="#ffe4d5" strokeWidth="2.2" strokeLinecap="round" />
+                          ) : signal === "crown" ? (
+                            <path d="M-5 -3 -3 -.5 0 -3.5 3 -.5 5 -3 4 3.5H-4Z M-4.5 5H4.5" fill="#FFBF2F" stroke="#fff1bd" strokeWidth=".8" strokeLinecap="round" strokeLinejoin="round" />
                           ) : (
-                            <path d="M0 -4.6 4.6 3.7h-9.2Z" fill="#d0ffb5" />
+                            <path d="M0 4.8v-9.3 M-4 -1 0 -5 4 -1" fill="none" stroke="#d0ffb5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                           )}
                         </g>
                       </g>
@@ -222,14 +231,17 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
             {activeItem && (
               <g className="chart-cursor" aria-hidden="true">
                 <line x1={activeX} x2={activeX} y1="9" y2={AXIS + 1} />
-                <circle cx={activeX} cy={activeY} r={featuredDepartments.has(activeItem.id) && visible.after ? 17 : 8} />
+                <circle cx={activeX} cy={activeY} r={activeSignal && visible.after ? 17 : 8} />
               </g>
             )}
 
             {departments.map((department, index) => {
               const { id, before, after } = department;
               const x = xAt(index);
-              const spotlight = featuredDepartments.has(id) && visible.after;
+              const signal = visible.after ? signals[index] : null;
+              const signalDescription = signal === "crown" ? ", 100% на обе даты"
+                : signal === "up" ? ", рост достиг критического порога"
+                  : signal === "down" ? ", падение достигло критического порога" : "";
               return (
                 <g
                   key={id}
@@ -237,7 +249,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
                   className="chart-hit"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Отдел ${id}: ${formatDate(dates.before)} — ${percent(before)}, ${formatDate(dates.after)} — ${percent(after)}, изменение ${signedChange(difference(department))}`}
+                  aria-label={`Отдел ${id}: ${formatDate(dates.before)} — ${percent(before)}, ${formatDate(dates.after)} — ${percent(after)}, изменение ${signedChange(difference(department))}${signalDescription}`}
                   aria-pressed={pinned === id}
                   onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(id); }}
                   onPointerLeave={() => setHovered(null)}
@@ -257,7 +269,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
                     x={x}
                     y="162"
                     textAnchor="middle"
-                    className={`chart-number${spotlight ? id === 6 ? " chart-number--risk" : " chart-number--up" : ""}`}
+                    className={`chart-number${signal ? ` chart-number--${signal}` : ""}`}
                     aria-hidden="true"
                   >{chartLabel(id)}</text>
                 </g>
