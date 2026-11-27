@@ -1,0 +1,288 @@
+import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { difference, featuredDepartments, formatDate, percent, signedChange } from "./dashboard-data";
+import type { Series } from "./dashboard-data";
+import { useReport } from "./report-context";
+
+const WIDTH = 1200;
+const HEIGHT = 177;
+const AXIS = 144;
+const TOP = 17;
+const LEFT = 56;
+const RIGHT = WIDTH - 24;
+
+const chartLabel = (index: number) => String(index).padStart(2, "0");
+const tickLabel = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+
+type ChartProps = {
+  pinned: number | null;
+  onPin: (id: number | null) => void;
+};
+
+export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
+  const { departments, dates } = useReport();
+  const [visible, setVisible] = useState({ before: true, after: true });
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
+  const [viewport, setViewport] = useState({ left: 0, width: 0, canvas: 0 });
+  const scroller = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
+  const uid = useId();
+  const aquaGlow = `${uid}-aqua`;
+  const greenGlow = `${uid}-green`;
+  const redGlow = `${uid}-red`;
+  const areaId = `${uid}-area`;
+  const axisId = `${uid}-axis`;
+
+  const domain = useMemo(() => {
+    const values = departments.flatMap((item) => [item.before, item.after]);
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    let min = Math.max(0, Math.floor(low) - 1);
+    let max = Math.min(100, Math.ceil(high) + 1);
+    if (max - min < 4) {
+      const middle = (min + max) / 2;
+      min = Math.max(0, middle - 2);
+      max = Math.min(100, middle + 2);
+    }
+    return { min, max };
+  }, [departments]);
+
+  const step = (RIGHT - LEFT) / (departments.length - 1);
+  const xAt = (index: number) => LEFT + step * index;
+  const yAt = (value: number) => TOP + ((domain.max - value) / (domain.max - domain.min)) * (AXIS - TOP);
+  const tickStep = Math.max(1, Math.round((domain.max - domain.min) / 4));
+  const ticks = [...new Set([0, 1, 2, 3].map((index) => domain.min + tickStep * index).concat(domain.max))];
+
+  const makeLine = (series: Series) => departments.map((item, index) =>
+    `${index === 0 ? "M" : "L"}${xAt(index)},${yAt(item[series])}`,
+  ).join(" ");
+
+  const beforePath = makeLine("before");
+  const afterPath = makeLine("after");
+  const areaPath = `${afterPath} L${RIGHT},${AXIS} L${LEFT},${AXIS} Z`;
+
+  const active = hovered ?? focused ?? pinned;
+  const activeItem = departments.find(({ id }) => id === active);
+  const activeIndex = activeItem ? departments.indexOf(activeItem) : -1;
+  const activeX = xAt(activeIndex);
+  const activeY = activeItem ? yAt(activeItem[visible.after ? "after" : "before"]) : 0;
+  const activePixel = activeX / WIDTH * viewport.canvas;
+  const tooltipInside = activePixel >= viewport.left && activePixel <= viewport.left + viewport.width;
+  const tooltipX = Math.min(viewport.left + viewport.width - 74, Math.max(viewport.left + 74, activePixel));
+
+  useEffect(() => {
+    const element = scroller.current;
+    const plot = canvas.current;
+    if (!element || !plot) return;
+    const measure = () => setViewport({ left: element.scrollLeft, width: element.clientWidth, canvas: plot.clientWidth });
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    observer.observe(plot);
+    element.addEventListener("scroll", measure, { passive: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", measure);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (pinned === null || !scroller.current || !canvas.current) return;
+    const viewportElement = scroller.current;
+    const target = (xAt(departments.findIndex(({ id }) => id === pinned)) / WIDTH) * canvas.current.clientWidth;
+    if (target < viewportElement.scrollLeft + 110 || target > viewportElement.scrollLeft + viewportElement.clientWidth - 110) {
+      viewportElement.scrollTo({ left: target - viewportElement.clientWidth / 2 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinned]);
+
+  useEffect(() => {
+    const clearSelection = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      setHovered(null);
+      setFocused(null);
+      onPin(null);
+    };
+    window.addEventListener("keydown", clearSelection);
+    return () => window.removeEventListener("keydown", clearSelection);
+  }, [onPin]);
+
+  function toggleSeries(series: Series) {
+    const other = series === "before" ? "after" : "before";
+    setVisible((previous) => previous[other] ? { ...previous, [series]: !previous[series] } : previous);
+  }
+
+  return (
+    <section id="dynamics" className="chart-section" aria-labelledby="chart-title">
+      <div className="chart-heading">
+        <div>
+          <p className="chart-kicker"><span /> Сравнение периодов</p>
+          <h2 id="chart-title">Динамика по отделам</h2>
+        </div>
+        <div className="chart-legend" role="group" aria-label="Линии графика">
+          {(["before", "after"] as const).map((series) => (
+            <button
+              key={series}
+              type="button"
+              className={`legend-button legend-button--${series}`}
+              aria-pressed={visible[series]}
+              aria-disabled={visible[series] && !visible[series === "before" ? "after" : "before"]}
+              onClick={() => toggleSeries(series)}
+            >
+              <span aria-hidden="true" /> {formatDate(series === "before" ? dates.before : dates.after)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="chart-scroll" ref={scroller}>
+        <div className="chart-canvas" ref={canvas}>
+          <svg
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            className="data-chart"
+            aria-label="Сравнение доступности товара по пятнадцати отделам"
+            role="group"
+            onPointerLeave={() => setHovered(null)}
+          >
+            <defs>
+              <linearGradient id={areaId} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#54ff9b" stopOpacity=".22" />
+                <stop offset="100%" stopColor="#54ff9b" stopOpacity=".012" />
+              </linearGradient>
+              <linearGradient id={axisId} gradientUnits="userSpaceOnUse" x1={LEFT - 4} x2={RIGHT + 7} y1="0" y2="0">
+                <stop offset="0%" stopColor="#2b4a78" />
+                <stop offset="50%" stopColor="#68c9f5" />
+                <stop offset="100%" stopColor="#2b4a78" />
+              </linearGradient>
+              <filter id={aquaGlow} x="-60%" y="-60%" width="220%" height="220%">
+                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#16bdff" floodOpacity=".76" />
+              </filter>
+              <filter id={greenGlow} x="-60%" y="-60%" width="220%" height="220%">
+                <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#41f889" floodOpacity=".83" />
+              </filter>
+              <filter id={redGlow} x="-70%" y="-70%" width="240%" height="240%">
+                <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#ff4b52" floodOpacity=".9" />
+              </filter>
+            </defs>
+
+            <g aria-hidden="true" className="chart-grid">
+              {ticks.map((value) => (
+                <g key={value}>
+                  <line x1={LEFT} x2={RIGHT} y1={yAt(value)} y2={yAt(value)} strokeDasharray="3 5" />
+                  <text x="2" y={yAt(value) + 4}>{tickLabel(value)}</text>
+                </g>
+              ))}
+              {departments.map(({ id }, index) => (
+                <line key={id} x1={xAt(index)} x2={xAt(index)} y1={TOP} y2={AXIS} className="chart-grid-vertical" />
+              ))}
+              <line x1={LEFT - 4} x2={RIGHT + 7} y1={AXIS} y2={AXIS} stroke={`url(#${axisId})`} className="chart-axis" />
+            </g>
+
+            <g className="plot-reveal" aria-hidden="true" key={`${departments.map((item) => `${item.before}-${item.after}`).join()}`}>
+              {visible.after && <path d={areaPath} fill={`url(#${areaId})`} />}
+              {visible.before && (
+                <g className="series-before">
+                  <path d={beforePath} fill="none" stroke="#48ccff" strokeWidth="2" strokeDasharray="5 7" opacity=".88" />
+                  {departments.map(({ id, before }, index) => (
+                    <circle key={id} cx={xAt(index)} cy={yAt(before)} r="3.7" fill="#92eaff" stroke="#26aeea" filter={`url(#${aquaGlow})`} />
+                  ))}
+                </g>
+              )}
+              {visible.after && (
+                <g className="series-after">
+                  <path d={afterPath} fill="none" stroke="#39ff9b" strokeWidth="6.5" opacity=".20" filter={`url(#${greenGlow})`} />
+                  <path d={afterPath} fill="none" stroke="#68fdaa" strokeWidth="2.6" />
+                  {departments.map(({ id, after }, index) => {
+                    const x = xAt(index);
+                    const y = yAt(after);
+                    const risk = id === 6;
+                    if (!featuredDepartments.has(id)) {
+                      return <circle key={id} cx={x} cy={y} r="4.1" fill="#c4ffbd" stroke="#59f5a0" filter={`url(#${greenGlow})`} />;
+                    }
+                    return (
+                      <g key={id} className={risk ? "chart-signal chart-signal--risk" : "chart-signal"}>
+                        <line x1={x} x2={x} y1={risk ? 75 : y} y2={AXIS + 3} className="chart-signal-stem" />
+                        <g transform={`translate(${x} ${y})`} filter={`url(#${risk ? redGlow : greenGlow})`}>
+                          <circle r="13" className="chart-signal-halo" />
+                          <circle r="9.6" className="chart-signal-disc" />
+                          {risk ? (
+                            <path d="M0 -4.6 V.8 M0 4.4 v.35" stroke="#ffe4d5" strokeWidth="2.2" strokeLinecap="round" />
+                          ) : (
+                            <path d="M0 -4.6 4.6 3.7h-9.2Z" fill="#d0ffb5" />
+                          )}
+                        </g>
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
+            </g>
+
+            {activeItem && (
+              <g className="chart-cursor" aria-hidden="true">
+                <line x1={activeX} x2={activeX} y1="9" y2={AXIS + 1} />
+                <circle cx={activeX} cy={activeY} r={featuredDepartments.has(activeItem.id) && visible.after ? 17 : 8} />
+              </g>
+            )}
+
+            {departments.map((department, index) => {
+              const { id, before, after } = department;
+              const x = xAt(index);
+              const spotlight = featuredDepartments.has(id) && visible.after;
+              return (
+                <g
+                  key={id}
+                  id={`department-point-${id}`}
+                  className="chart-hit"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Отдел ${id}: ${formatDate(dates.before)} — ${percent(before)}, ${formatDate(dates.after)} — ${percent(after)}, изменение ${signedChange(difference(department))}`}
+                  aria-pressed={pinned === id}
+                  onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(id); }}
+                  onPointerLeave={() => setHovered(null)}
+                  onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setFocused(id); }}
+                  onBlur={() => setFocused(null)}
+                  onClick={() => onPin(pinned === id ? null : id)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onPin(pinned === id ? null : id);
+                    }
+                  }}
+                >
+                  <rect x={x - step / 2} y="0" width={step} height={HEIGHT - 3} fill="transparent" />
+                  <line x1={x} x2={x} y1={AXIS} y2={AXIS + 5} className="chart-tick" />
+                  <text
+                    x={x}
+                    y="162"
+                    textAnchor="middle"
+                    className={`chart-number${spotlight ? id === 6 ? " chart-number--risk" : " chart-number--up" : ""}`}
+                    aria-hidden="true"
+                  >{chartLabel(id)}</text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {activeItem && tooltipInside && (
+            <div
+              className="chart-tooltip"
+              style={{ left: tooltipX, top: `clamp(3px, ${activeY < 65 ? "34%" : "6%"}, calc(100% - 96px))` }}
+              aria-hidden="true"
+            >
+              <div className="chart-tooltip-title">Отдел {activeItem.id}</div>
+              {visible.before && <div><span>{formatDate(dates.before)}</span><strong>{percent(activeItem.before)}</strong></div>}
+              {visible.after && <div><span>{formatDate(dates.after)}</span><strong>{percent(activeItem.after)}</strong></div>}
+              <div className={`chart-tooltip-change ${difference(activeItem) < 0 ? "is-down" : "is-up"}`}>
+                {difference(activeItem) < 0 ? <ArrowDownRight /> : difference(activeItem) > 0 ? <ArrowUpRight /> : <Minus />}
+                {signedChange(difference(activeItem))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <p className="chart-swipe-hint">Проведите по графику, чтобы увидеть все отделы</p>
+    </section>
+  );
+}
