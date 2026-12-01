@@ -4,4 +4,4 @@
 - Выбор стиля
 - Скачивания готового изображения в форматах "png", "webp' и "jpg"
 
-[Доступность товара · ТОП-100 ПРОФИ](https://winstonpub.github.io/top100profi/)
+# [Доступность товара · ТОП-100 ПРОФИ](https://winstonpub.github.io/top100profi/)
