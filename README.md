@@ -64,4 +64,5 @@ npm run preview  # проверка собранной версии
 - `src/App.tsx` — шапка, заголовок и панели «Лидеры / Отстающие».
 - `src/SettingsDialog.tsx`, `src/report-context.tsx` — редактирование и сохранение настроек в браузере.
 - `src/DownloadDialog.tsx`, `src/export-image.ts` — экспорт PNG, WEBP и JPG.
+- `src/assets/logo.svg`, `src/assets/favicon.svg` — логотип в шапке и иконка вкладки браузера.
 - `src/site-prompt.md` — полное описание макета, если понадобится пересобрать сайт.

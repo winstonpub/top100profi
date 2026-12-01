@@ -66,27 +66,10 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 }
 
 .brand-logo {
+  display: block;
   width: auto;
   height: 46px;
   flex-shrink: 0;
-}
-
-.brand-word {
-  display: flex;
-  flex-direction: column;
-  font-size: 12px;
-  font-weight: 720;
-  line-height: 1.25;
-  letter-spacing: .02em;
-}
-
-.brand-count {
-  margin-top: 3px;
-  font-family: var(--display);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: .07em;
-  color: #FFFFFF;
 }
 
 .header-action {
@@ -808,9 +791,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   .topbar-inner { min-height: 56px; gap: 10px; }
   .header-actions { gap: 6px; }
   .header-action { min-height: 33px; padding-inline: 9px; font-size: 11px; }
-  .brand-logo { height: 33px; }
-  .brand-word { font-size: 10px; }
-  .brand-count { font-size: 8.5px; }
+  .brand-logo { height: 34px; }
 }
 
 @media (max-width: 440px) {
@@ -818,12 +799,19 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   .header-action svg { display: none; }
 }
 
-@media (max-width: 380px) { .brand-symbol { display: none; } }
+@media (max-width: 400px) { .brand-logo { height: 28px; } }
+
+/* Узкие телефоны: логотип и кнопки ужимаются, чтобы шапка оставалась в одну строку. */
+@media (max-width: 380px) {
+  .topbar-inner { gap: 6px 8px; }
+  .header-actions { gap: 5px; }
+  .header-action { padding-inline: 8px; }
+  .brand-logo { height: 24px; }
+}
 
 @media (max-width: 340px) {
-  .header-action { padding-inline: 8px; }
-  .brand-word { font-size: 9px; }
-  .brand-count { font-size: 8px; }
+  .header-action { padding-inline: 6px; font-size: 10.5px; }
+  .brand-logo { height: 20px; }
 }
 
 @container stage (max-width: 580px) {

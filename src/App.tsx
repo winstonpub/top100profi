@@ -7,7 +7,7 @@ import Filling from "./Filling";
 import ReportDialog from "./ReportDialog";
 import SettingsDialog from "./SettingsDialog";
 import StyleDialog from "./StyleDialog";
-import brandUrl from "./assets/brand.svg";
+import logoUrl from "./assets/logo.svg";
 import laggardImage from "./assets/images/laggard.webp";
 import leaderImage from "./assets/images/leader.webp";
 import starImage from "./assets/images/star.webp";
@@ -188,8 +188,7 @@ export default function App() {
       <header className="topbar">
         <div className="layout topbar-inner">
           <a href="#overview" className="brand" aria-label="Доступность товара, ТОП-100 ПРОФИ — наверх">
-            <img className="brand-logo" src={brandUrl} alt="" aria-hidden="true" />
-            <span className="brand-word">ДОСТУПНОСТЬ ТОВАРА <span className="brand-count">ТОП-100 ПРОФИ</span></span>
+            <img className="brand-logo" src={logoUrl} alt="" aria-hidden="true" width={727} height={188} />
           </a>
           <div className="header-actions">
             <button className="header-action header-action--primary" type="button" onClick={() => setDownloadOpen(true)}>
