@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { difference, formatDate, percent, signedChange } from "./dashboard-data";
+import { difference, formatDate, percent, rankPlaces, signatureFor, signedChange } from "./dashboard-data";
 import type { Department } from "./dashboard-data";
 import { useReport } from "./report-context";
 
@@ -11,7 +11,7 @@ type Props = {
 };
 
 export default function ReportDialog({ item, onClose, onShowChart }: Props) {
-  const { dates } = useReport();
+  const { dates, departments, signatures } = useReport();
   const modal = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -39,7 +39,7 @@ export default function ReportDialog({ item, onClose, onShowChart }: Props) {
           <>
             <p className="dialog-kicker">ТОП-100 ПРОФИ</p>
             <h2 id="dialog-title">Отдел {item.id}</h2>
-            <p className="dialog-description">{item.note ?? "Доступность товара на две выбранные даты."}</p>
+            <p className="dialog-description">{signatureFor(signatures, rankPlaces(departments).get(item.id)) || "Доступность товара на две выбранные даты."}</p>
             <div className="department-metrics">
               <div><span>{formatDate(dates.before)}</span><strong>{percent(item.before)}</strong><i style={{ width: `${item.before}%` }} /></div>
               <div><span>{formatDate(dates.after)}</span><strong>{percent(item.after)}</strong><i style={{ width: `${item.after}%` }} /></div>

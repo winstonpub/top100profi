@@ -118,12 +118,95 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   isolation: isolate;
   overflow-x: clip;
   container: stage / inline-size;
+  /* Цвета сцены приходят из выбранных «Стилей»; значения в скобках — запасной вариант. */
+  --spark-a: var(--accent-2, #C7EEFF);
+  --spark-b: var(--accent, #72DBFF);
+  --spark-c: rgb(var(--leader, 91 246 163));
+  --spark-d: rgb(var(--risk, 255 106 92));
   background:
-    radial-gradient(ellipse 58% 380px at 50% 11%, #142a50 0%, #0b193505 100%),
-    radial-gradient(ellipse 30% 310px at 22% 43%, #11524534, transparent 100%),
-    radial-gradient(ellipse 34% 350px at 79% 46%, #60243e3d, transparent 100%),
-    radial-gradient(ellipse 60% 310px at 50% 94%, #10275054, transparent 100%),
-    linear-gradient(180deg, #091127, #090f24 65%, #070b19);
+    radial-gradient(ellipse 58% 380px at 50% 11%, color-mix(in srgb, var(--accent, #72DBFF) 20%, var(--bg-deep, #070B19)), transparent 100%),
+    radial-gradient(ellipse 30% 310px at 22% 43%, color-mix(in srgb, rgb(var(--leader, 91 246 163)) 15%, transparent), transparent 100%),
+    radial-gradient(ellipse 34% 350px at 79% 46%, color-mix(in srgb, rgb(var(--risk, 255 106 92)) 18%, transparent), transparent 100%),
+    radial-gradient(ellipse 60% 310px at 50% 94%, color-mix(in srgb, var(--accent, #72DBFF) 14%, transparent), transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+}
+
+/*
+ * Варианты фона сцены из блока «Фон» в окне «Стили». Один и тот же селектор обслуживает
+ * сцену (.stage-bg--*) и маленький образец (.bg--*) в окне: цвета берутся из переменных
+ * выбранного стиля, которые стоят на обоих элементах, — фон всегда в палитре текущей темы.
+ */
+.stage-bg--classic, .bg--classic {
+  --stage-bg:
+    radial-gradient(ellipse 58% 380px at 50% 11%, color-mix(in srgb, var(--accent, #72DBFF) 20%, var(--bg-deep, #070B19)), transparent 100%),
+    radial-gradient(ellipse 30% 310px at 22% 43%, color-mix(in srgb, rgb(var(--leader, 91 246 163)) 15%, transparent), transparent 100%),
+    radial-gradient(ellipse 34% 350px at 79% 46%, color-mix(in srgb, rgb(var(--risk, 255 106 92)) 18%, transparent), transparent 100%),
+    radial-gradient(ellipse 60% 310px at 50% 94%, color-mix(in srgb, var(--accent, #72DBFF) 14%, transparent), transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--aurora, .bg--aurora {
+  --stage-bg:
+    linear-gradient(101deg, transparent 10%, color-mix(in srgb, var(--accent, #72DBFF) 9%, transparent) 19%, transparent 27%),
+    linear-gradient(95deg, transparent 28%, color-mix(in srgb, rgb(var(--leader, 91 246 163)) 8%, transparent) 37%, transparent 46%),
+    linear-gradient(104deg, transparent 54%, color-mix(in srgb, var(--accent-2, #C7EEFF) 7%, transparent) 62%, transparent 71%),
+    linear-gradient(97deg, transparent 73%, color-mix(in srgb, rgb(var(--risk, 255 106 92)) 7%, transparent) 81%, transparent 91%),
+    radial-gradient(ellipse 72% 46% at 50% 110%, color-mix(in srgb, var(--accent, #72DBFF) 15%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--rays, .bg--rays {
+  --stage-bg:
+    radial-gradient(ellipse 60% 44% at 50% 0%, color-mix(in srgb, var(--accent, #72DBFF) 17%, var(--bg-deep, #070B19)), transparent 76%),
+    repeating-conic-gradient(from 168deg at 50% -9%, color-mix(in srgb, var(--accent, #72DBFF) 6%, transparent) 0deg 5deg, transparent 5deg 15deg),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--ripple, .bg--ripple {
+  --stage-bg:
+    repeating-radial-gradient(circle at 50% 26%, color-mix(in srgb, var(--accent, #72DBFF) 7%, transparent) 0 2px, transparent 2px 52px),
+    radial-gradient(ellipse 36% 40% at 50% 26%, color-mix(in srgb, var(--accent, #72DBFF) 13%, transparent), transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--dawn, .bg--dawn {
+  --stage-bg:
+    radial-gradient(ellipse 62% 34% at 50% 100%, color-mix(in srgb, var(--accent, #72DBFF) 18%, var(--bg-deep, #070B19)), transparent 74%),
+    repeating-conic-gradient(from 282.5deg at 50% 112%, color-mix(in srgb, var(--accent, #72DBFF) 5%, transparent) 0deg 5deg, transparent 5deg 15deg),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--waves, .bg--waves {
+  --stage-bg:
+    radial-gradient(ellipse 56% 36% at 16% 114%, color-mix(in srgb, rgb(var(--leader, 91 246 163)) 15%, transparent), transparent 74%),
+    radial-gradient(ellipse 62% 40% at 52% 120%, color-mix(in srgb, var(--accent, #72DBFF) 14%, transparent), transparent 74%),
+    radial-gradient(ellipse 56% 36% at 88% 114%, color-mix(in srgb, rgb(var(--risk, 255 106 92)) 12%, transparent), transparent 74%),
+    radial-gradient(ellipse 85% 26% at 50% 104%, color-mix(in srgb, var(--accent-2, #C7EEFF) 7%, transparent), transparent 76%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--diamond, .bg--diamond {
+  --stage-bg:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent, #72DBFF) 6%, transparent) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--accent, #72DBFF) 6%, transparent) 0 1px, transparent 1px 56px),
+    radial-gradient(ellipse 56% 38% at 50% 0%, color-mix(in srgb, var(--accent, #72DBFF) 13%, transparent), transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
+}
+
+.stage-bg--horizon, .bg--horizon {
+  --stage-bg:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, transparent) 0 1px, transparent 1px 26px),
+    radial-gradient(ellipse 70% 30% at 50% 66%, color-mix(in srgb, var(--accent, #72DBFF) 24%, transparent), transparent 100%),
+    linear-gradient(180deg, transparent 0 62%, color-mix(in srgb, var(--accent, #72DBFF) 10%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #72DBFF) 9%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 4%, var(--bg-deep, #070B19)) 65%, var(--bg-deep, #070B19));
+  background: var(--stage-bg);
 }
 
 .stage-layout {
@@ -136,37 +219,18 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 .stage-atmosphere {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background-image: radial-gradient(#a1bff22d .65px, transparent .75px);
-  background-size: 24px 24px;
   mask-image: linear-gradient(180deg, #000 35%, #000a 64%, transparent 99%);
 }
 
-.stage-atmosphere i {
+/* Элементы наполнения: место по горизонтали, отметка по высоте и размер приходят из Filling.tsx. */
+.stage-atmosphere > i {
   position: absolute;
   left: var(--x);
   top: var(--y);
   width: var(--size);
-  rotate: var(--angle);
 }
-
-.stage-confetto {
-  height: calc(var(--size) * .35);
-  background: linear-gradient(115deg, color-mix(in srgb, var(--paper), white 22%), var(--paper) 53%, color-mix(in srgb, var(--paper), #13072e 40%));
-  border-radius: 1px 1px 1px 35%;
-  transform: skew(-18deg, 4deg);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--paper), transparent 64%));
-  opacity: .79;
-}
-
-.stage-spark {
-  height: var(--size);
-  background: var(--paper);
-  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
-  opacity: .7;
-}
-
-.stage-twinkle { animation: glimmer 6s ease-in-out var(--delay) infinite alternate; }
 
 .report-heading {
   display: grid;
@@ -204,18 +268,19 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 .ice-type {
   display: inline-block;
   position: relative;
-  color: #d2f1ff;
+  /* Тёмная кромка вместо светлой обводки: на буквах нет белых полос «построения». */
+  color: color-mix(in srgb, var(--accent, #72DBFF) 38%, var(--bg-deep, #070B19));
   text-shadow:
-    0 1px 0 #79c6ea,
-    0 2px 0 #529cc8,
-    0 3px 0 #397aae,
-    0 4px 0 #2b689e,
-    0 5px 0 #205487,
-    0 6px 0 #1b4778,
-    0 7px 0 #224f80,
-    0 8px 0 #3a73a5,
-    0 13px 18px #031429cb,
-    0 0 30px #4cc3ff42;
+    0 1px 0 color-mix(in srgb, var(--accent, #72DBFF) 78%, white),
+    0 2px 0 color-mix(in srgb, var(--accent, #72DBFF) 62%, var(--bg-deep, #070B19)),
+    0 3px 0 color-mix(in srgb, var(--accent, #72DBFF) 52%, var(--bg-deep, #070B19)),
+    0 4px 0 color-mix(in srgb, var(--accent, #72DBFF) 44%, var(--bg-deep, #070B19)),
+    0 5px 0 color-mix(in srgb, var(--accent, #72DBFF) 38%, var(--bg-deep, #070B19)),
+    0 6px 0 color-mix(in srgb, var(--accent, #72DBFF) 32%, var(--bg-deep, #070B19)),
+    0 7px 0 color-mix(in srgb, var(--accent, #72DBFF) 30%, var(--bg-deep, #070B19)),
+    0 8px 0 color-mix(in srgb, var(--accent, #72DBFF) 36%, var(--bg-deep, #070B19)),
+    0 13px 18px color-mix(in srgb, var(--bg-deep, #070B19) 80%, transparent),
+    0 0 30px color-mix(in srgb, var(--accent, #72DBFF) 28%, transparent);
 }
 
 .ice-type-face {
@@ -223,9 +288,8 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   inset: 0;
   pointer-events: none;
   user-select: none;
-  background: linear-gradient(180deg, #f4feff 21%, #daf7ff 52%, #98d7fc 95%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2, #C7EEFF) 24%, white) 21%, var(--accent-2, #C7EEFF) 52%, var(--accent, #72DBFF) 95%);
   background-clip: text;
-  -webkit-text-stroke: .6px #e0f8ffbd;
   color: transparent;
   text-shadow: none;
 }
@@ -244,7 +308,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 }
 
 .report-title .ice-type-face {
-  background-image: linear-gradient(180deg, #e7fbff 19%, #b8ecff 58%, #74c9f8 98%);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-2, #C7EEFF) 48%, white) 19%, var(--accent-2, #C7EEFF) 58%, var(--accent, #72DBFF) 98%);
 }
 
 .summary {
@@ -255,10 +319,10 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   min-height: 58px;
   margin-top: 4px;
   padding: 8px 11px;
-  border: 1px solid #5cc9eea8;
+  border: 1px solid color-mix(in srgb, var(--accent, #72DBFF) 58%, transparent);
   border-radius: 12px;
-  background: linear-gradient(126deg, #1b3a56d9, #111f3bdc 58%, #13213bda);
-  box-shadow: inset 0 0 11px #309ce338, 0 0 14px #36b7fb33, 0 5px 19px #010b2363;
+  background: linear-gradient(126deg, color-mix(in srgb, var(--accent, #72DBFF) 18%, #16263f), color-mix(in srgb, var(--accent, #72DBFF) 10%, #111f3b) 58%, color-mix(in srgb, var(--accent, #72DBFF) 12%, #13213b));
+  box-shadow: inset 0 0 11px color-mix(in srgb, var(--accent, #72DBFF) 22%, transparent), 0 0 14px color-mix(in srgb, var(--accent, #72DBFF) 22%, transparent), 0 5px 19px color-mix(in srgb, var(--bg-deep, #070B19) 60%, transparent);
   text-align: left;
   white-space: nowrap;
 }
@@ -268,10 +332,10 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid #4b82a74f;
+  border: 1px solid color-mix(in srgb, var(--accent, #72DBFF) 32%, transparent);
   border-radius: 8px;
-  color: #8be9ff;
-  background: #438dbe23;
+  color: var(--accent, #72DBFF);
+  background: color-mix(in srgb, var(--accent, #72DBFF) 14%, transparent);
 }
 
 .summary-main > p {
@@ -294,7 +358,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   font-variant-numeric: tabular-nums;
 }
 
-.summary-before { color: #e2faff; }
+.summary-before { color: color-mix(in srgb, var(--accent-2, #C7EEFF) 62%, white); }
 .summary-values > strong { font-weight: 750; }
 
 .summary-delta {
@@ -318,13 +382,13 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 .rank-panel {
   --angle-y: 9deg;
   --angle-z: -1.15deg;
-  --frame-tint: 91 246 163;
-  --frame-hot: #bcffd3;
-  --frame-shade: #1f805b;
-  --frame-base: #102c2c;
+  --frame-tint: var(--leader, 91 246 163);
+  --frame-hot: color-mix(in srgb, rgb(var(--frame-tint)) 52%, white);
+  --frame-shade: color-mix(in srgb, rgb(var(--frame-tint)) 52%, var(--bg-deep, #070B19));
+  --frame-base: color-mix(in srgb, rgb(var(--frame-tint)) 13%, var(--bg-deep, #070B19));
   --panel-spotlight: 16%;
   --panel-offset: 36%;
-  --tone-value: #9affac;
+  --tone-value: color-mix(in srgb, rgb(var(--frame-tint)) 58%, white);
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -334,12 +398,8 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 .rank-panel--risk {
   --angle-y: -9deg;
   --angle-z: 1.15deg;
-  --frame-tint: 255 106 92;
-  --frame-hot: #ffc2a0;
-  --frame-shade: #a44944;
-  --frame-base: #391b2a;
+  --frame-tint: var(--risk, 255 106 92);
   --panel-spotlight: 86%;
-  --tone-value: #ffa77f;
   animation-delay: .21s;
 }
 
@@ -408,7 +468,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 }
 
 .rank-heading h2 {
-  color: #e6ffdb;
+  color: color-mix(in srgb, rgb(var(--frame-tint)) 18%, white);
   font-family: var(--display);
   font-size: clamp(20px, 2.08cqw, 30px);
   line-height: 1.03;
@@ -418,7 +478,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   text-shadow: 0 2px 8px rgb(var(--frame-tint) / .27);
 }
 
-.rank-panel--risk .rank-heading h2 { color: #ffe4d4; }
+
 .rank-heading > svg { flex-shrink: 0; width: 21px; height: 21px; color: #ffd475; }
 .rank-panel--risk .rank-heading > svg { color: #ffab82; }
 .rank-list { display: grid; gap: 7px; }
@@ -467,7 +527,6 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 }
 
 .rank-row-label .rank-note { color: #e8d595; }
-.rank-panel--leader li:nth-child(2) .rank-note { color: #aee8b5; }
 .rank-panel--risk .rank-note { color: #f7c29f; }
 .rank-value {
   color: var(--tone-value);
@@ -539,11 +598,11 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   position: relative;
   margin-top: 31px;
   padding: 13px 22px 2px;
-  border: 1px solid #31466573;
-  border-bottom-color: #2335504d;
+  border: 1px solid color-mix(in srgb, var(--accent, #72DBFF) 26%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--accent, #72DBFF) 18%, transparent);
   border-radius: 17px;
-  background: linear-gradient(165deg, #101f38b8, #0a132887 53%, #0b152b73);
-  box-shadow: 0 -6px 33px #0c1d3870;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent, #72DBFF) 13%, var(--bg-deep, #070B19)), color-mix(in srgb, var(--accent, #72DBFF) 7%, var(--bg-deep, #070B19)) 53%, color-mix(in srgb, var(--accent, #72DBFF) 5%, var(--bg-deep, #070B19)));
+  box-shadow: 0 -6px 33px color-mix(in srgb, var(--accent, #72DBFF) 12%, transparent);
 }
 
 .chart-section::before {
@@ -551,7 +610,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   content: "";
   inset: -1px 12% auto;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #76b5df51, transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent, #72DBFF) 32%, transparent), transparent);
   pointer-events: none;
 }
 
@@ -560,17 +619,23 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #8facc8;
+  color: color-mix(in srgb, var(--accent-2, #C7EEFF) 52%, var(--bg-deep, #070B19));
   font-size: 9px;
   font-weight: 660;
   letter-spacing: .15em;
   text-transform: uppercase;
 }
 
-.chart-kicker span { width: 5px; height: 5px; rotate: 45deg; background: #7adfff; box-shadow: 0 0 7px #39c9ff96; }
+.chart-kicker span {
+  width: 5px;
+  height: 5px;
+  rotate: 45deg;
+  background: var(--accent, #72DBFF);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--accent, #72DBFF) 58%, transparent);
+}
 .chart-heading h2 {
   margin-top: 3px;
-  color: #edf6ff;
+  color: color-mix(in srgb, var(--accent-2, #C7EEFF) 55%, white);
   font-size: clamp(20px, 1.85cqw, 27px);
   line-height: 1.16;
   font-weight: 690;
@@ -595,35 +660,67 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 
 .legend-button:hover, .legend-button:focus-visible { background-color: #FFCB05; border-color: #FFCB05; }
 .legend-button > span { width: 21px; height: 3px; border-radius: 2px; }
-.legend-button--before > span { background: repeating-linear-gradient(90deg, #69d6ff 0 5px, transparent 5px 8px); }
-.legend-button--after > span { background: #84ffb1; box-shadow: 0 0 8px #54fc9a7d; }
+.legend-button--before > span { background: repeating-linear-gradient(90deg, var(--chart-before, #69d6ff) 0 5px, transparent 5px 8px); }
+.legend-button--after > span {
+  background: var(--chart-after, #84ffb1);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--chart-after, #84ffb1) 50%, transparent);
+}
 .legend-button[aria-pressed="false"] { color: #9FB0C2; background: transparent; border-color: #3D4E5A; }
 .legend-button[aria-pressed="false"] > span { opacity: .42; }
 
 .chart-scroll { margin-top: 5px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #395c7d #11182a; }
 .chart-canvas { position: relative; min-width: 770px; }
 .data-chart { display: block; width: 100%; height: auto; overflow: hidden; }
-.chart-grid line:not(.chart-axis) { stroke: #4268946b; stroke-width: 1; }
-.chart-grid line.chart-grid-vertical { stroke: #37588450; }
+.chart-grid line:not(.chart-axis) { stroke: color-mix(in srgb, var(--accent, #72DBFF) 24%, transparent); stroke-width: 1; }
+.chart-grid line.chart-grid-vertical { stroke: color-mix(in srgb, var(--accent, #72DBFF) 17%, transparent); }
 .chart-axis { stroke-width: 1.25; opacity: .68; }
-.chart-grid text, .chart-number { fill: #8ea7c7; font-size: 12px; font-weight: 570; font-variant-numeric: tabular-nums; }
-.chart-number { fill: #aec5df; font-size: 13px; }
+.chart-grid text, .chart-number {
+  fill: color-mix(in srgb, var(--accent-2, #C7EEFF) 56%, var(--bg-deep, #070B19));
+  font-size: 12px;
+  font-weight: 570;
+  font-variant-numeric: tabular-nums;
+}
+.chart-number { fill: color-mix(in srgb, var(--accent-2, #C7EEFF) 70%, var(--bg-deep, #070B19)); font-size: 13px; }
 .chart-number--up { fill: #a6ffb6; font-weight: 740; }
 .chart-number--down { fill: #ff9c86; font-weight: 740; }
 .chart-number--crown { fill: #ffd56e; font-weight: 740; }
-.chart-tick { stroke: #4e79a1ac; stroke-width: 1; }
+.chart-tick { stroke: color-mix(in srgb, var(--accent, #72DBFF) 42%, transparent); stroke-width: 1; }
 .plot-reveal { animation: plot-in .85s .34s ease-out both; }
+
+/* Цвета серий графика наследуются из выбранного стиля сцены. */
+.chart-area-stop { stop-color: var(--chart-after, #54ff9b); }
+.chart-axis-edge { stop-color: color-mix(in srgb, var(--accent, #72DBFF) 32%, var(--bg-deep, #070B19)); }
+.chart-axis-mid { stop-color: var(--accent, #72DBFF); }
+.glow-before { flood-color: var(--chart-before, #16bdff); }
+.glow-after { flood-color: var(--chart-after, #41f889); }
+.series-before > path { stroke: var(--chart-before, #48ccff); }
+.series-before > circle {
+  fill: color-mix(in srgb, var(--chart-before, #48ccff) 45%, white);
+  stroke: var(--chart-before, #48ccff);
+}
+.after-glow { stroke: var(--chart-after, #39ff9b); }
+.after-line { stroke: var(--chart-after, #68fdaa); }
+.after-dot {
+  fill: color-mix(in srgb, var(--chart-after, #68fdaa) 40%, white);
+  stroke: var(--chart-after, #59f5a0);
+}
+
+/* Маркеры роста, падения и корона всегда в смысловых цветах: зелёный, красный, золотой. */
 .chart-signal { --signal: #75ffaa; --signal-bg: #217347; }
 .chart-signal--down { --signal: #ff6d63; --signal-bg: #b3283c; }
 .chart-signal--crown { --signal: #FFBF2F; --signal-bg: #855D12; }
 .chart-signal-stem { stroke: var(--signal); stroke-width: 1.2; opacity: .54; stroke-dasharray: 3 5; }
 .chart-signal-halo { stroke: var(--signal); stroke-width: 1; fill: var(--signal-bg); fill-opacity: .32; }
 .chart-signal-disc { stroke: var(--signal); stroke-width: 1.5; fill: var(--signal-bg); }
-.chart-cursor line { stroke: #b6e2ff; stroke-opacity: .58; stroke-dasharray: 3 4; }
-.chart-cursor circle { fill: none; stroke: #d8f1ff; stroke-width: 1.2; }
+.chart-cursor line { stroke: color-mix(in srgb, var(--accent-2, #C7EEFF) 72%, transparent); stroke-opacity: .58; stroke-dasharray: 3 4; }
+.chart-cursor circle { fill: none; stroke: color-mix(in srgb, var(--accent-2, #C7EEFF) 88%, transparent); stroke-width: 1.2; }
 .chart-hit { cursor: pointer; outline: none; }
 .chart-hit:hover .chart-number, .chart-hit:focus-visible .chart-number { fill: #fff; text-decoration: underline; }
-.chart-hit:focus-visible rect { fill: #7ed7ff16; stroke: #8feaff; stroke-width: 1; }
+.chart-hit:focus-visible rect {
+  fill: color-mix(in srgb, var(--accent, #72DBFF) 9%, transparent);
+  stroke: var(--accent, #72DBFF);
+  stroke-width: 1;
+}
 .chart-tooltip {
   position: absolute;
   z-index: 3;
@@ -657,7 +754,6 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes glimmer { 0%, 23% { opacity: .36; } 80%, 100% { opacity: .86; } }
 
 @container stage (max-width: 1180px) {
   .rank-panel { --panel-offset: max(36%, 178px); }
@@ -738,8 +834,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   .report-main { margin-top: 13px; }
   .report-title { font-size: clamp(22px, 6.08cqw, 34px); }
   .report-line { flex-direction: column; gap: 19px; margin-top: 9px; }
-  .ice-type { text-shadow: 0 1px #76c0e4, 0 2px #488ab9, 0 3px #2b679c, 0 4px #235183, 0 5px #38699a, 0 0 19px #3cabef65; }
-  .ice-type-face { -webkit-text-stroke-width: .35px; }
+  .ice-type { text-shadow: 0 1px color-mix(in srgb, var(--accent, #72DBFF) 80%, white), 0 2px color-mix(in srgb, var(--accent, #72DBFF) 58%, var(--bg-deep, #070B19)), 0 3px color-mix(in srgb, var(--accent, #72DBFF) 46%, var(--bg-deep, #070B19)), 0 4px color-mix(in srgb, var(--accent, #72DBFF) 38%, var(--bg-deep, #070B19)), 0 5px color-mix(in srgb, var(--accent, #72DBFF) 32%, var(--bg-deep, #070B19)), 0 0 19px color-mix(in srgb, var(--accent, #72DBFF) 30%, transparent); }
   .summary { min-height: 49px; gap: 8px; padding: 6px 8px; border-radius: 9px; }
   .summary-values { font-size: 19px; gap: 6px; }
   .summary-delta { padding-left: 7px; }
@@ -819,5 +914,204 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
-  .stage-twinkle { animation: none; }
+  .stage-atmosphere i, .stage-atmosphere i::before, .stage-atmosphere i::after, .stage-atmosphere i > svg { animation: none !important; }
+}
+
+/* Наполнение сцены (окно «Стили» → «Наполнение»). Размер (--size), прозрачность (--alpha) и темп
+   движения (--duration, --delay) приходят из Filling.tsx; цвет — из выбранного стиля (--paper).
+
+   Летящие наполнения (.fill--drift): элемент — невидимая колонка во всю высоту сцены, а сама фигура
+   нарисована у её верхнего края. Колонка сдвигается по высоте в процентах — то есть в долях высоты
+   сцены, — поэтому полёт не нагружает раскладку страницы. Когда движение выключено (экспорт картинки,
+   отключённая в системе анимация), фигура стоит на своей отметке --y. */
+.fill--drift > i {
+  top: 0;
+  height: 100%;
+  transform: translateY(var(--y));
+  animation: fill-fall var(--duration, 16s) linear var(--delay, 0s) infinite;
+}
+.fill--drift > i::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  content: "";
+}
+
+/* 1. Конфетти: бумажки падают и переворачиваются, мелкие искры кружатся. */
+.fill--confetti > i::before {
+  height: calc(var(--size) * .42);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--paper), white 22%), var(--paper) 53%, color-mix(in srgb, var(--paper), #13072e 40%));
+  border-radius: 1px 1px 1px 35%;
+  transform: rotate(var(--angle)) skew(-18deg, 4deg);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--paper), transparent 64%));
+  opacity: calc(var(--alpha, 1) * .9);
+  animation: confetti-tumble calc(var(--duration, 14s) / 5) ease-in-out var(--delay, 0s) infinite alternate;
+}
+.fill--confetti > i.is-spark::before {
+  height: var(--size);
+  background: var(--paper);
+  border-radius: 0;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  transform: rotate(var(--angle));
+  filter: none;
+  opacity: calc(var(--alpha, 1) * .7);
+  animation-name: spark-tumble;
+}
+
+/* 2. Звёзды: стоят на месте и мерцают, каждая в своём такте. */
+.fill--stars > i {
+  height: var(--size);
+  background: var(--paper);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  rotate: var(--angle);
+  opacity: calc(var(--alpha, 1) * .85);
+  animation: star-twinkle var(--duration, 4s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* 3. Снег: мягкие хлопья падают и покачиваются. */
+.fill--snow > i::before {
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--paper), white 45%) 0 40%, color-mix(in srgb, var(--paper) 55%, transparent) 70%, transparent 100%);
+  opacity: calc(var(--alpha, 1) * .9);
+  animation: fill-sway calc(var(--duration, 20s) / 4) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* 4. Пузыри: всплывают снизу вверх и слегка колышутся. */
+.fill--bubbles > i { animation-name: fill-rise; }
+.fill--bubbles > i::before {
+  height: var(--size);
+  border: max(1.2px, calc(var(--size) * .035)) solid var(--paper);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / .4), transparent 34%),
+    radial-gradient(circle closest-side, transparent 62%, color-mix(in srgb, var(--paper) 24%, transparent));
+  opacity: calc(var(--alpha, 1) * .75);
+  animation: bubble-wobble calc(var(--duration, 20s) / 5) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* 5. Снежинки: белые шестилучевые кристаллы трёх рисунков, падают и кружатся. */
+.fill--snowflakes > i > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: calc(var(--alpha, 1) * .95);
+  transform: rotate(var(--angle));
+  animation: flake-drift calc(var(--duration, 24s) / 3) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* 6. Падающие листья. */
+.fill--leaves > i::before {
+  height: calc(var(--size) * .62);
+  border-radius: 0 85% 0 85%;
+  background:
+    linear-gradient(32deg, transparent 47%, color-mix(in srgb, var(--paper) 45%, #13072e) 48% 52%, transparent 53%),
+    linear-gradient(148deg, color-mix(in srgb, var(--paper), white 25%), var(--paper) 52%, color-mix(in srgb, var(--paper), #13072e 35%));
+  opacity: calc(var(--alpha, 1) * .85);
+  transform: rotate(var(--angle));
+  animation: leaf-sway calc(var(--duration, 16s) / 4) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* 7. Фейерверки: вспышки раскрываются и гаснут по очереди. */
+.fill--fireworks > i {
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--paper), white 45%) 0 7%, color-mix(in srgb, var(--paper) 45%, transparent) 14%, transparent 30%);
+  opacity: var(--alpha, 1);
+  animation: firework-burst var(--duration, 3.4s) cubic-bezier(.12, .7, .3, 1) var(--delay, 0s) infinite;
+}
+.fill--fireworks > i::before, .fill--fireworks > i::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: 50%;
+}
+.fill--fireworks > i::before {
+  background: repeating-conic-gradient(var(--paper) 0 2.6deg, transparent 2.6deg 22.5deg);
+  mask-image: radial-gradient(circle closest-side, transparent 0 18%, #000 30% 66%, transparent 78%);
+}
+.fill--fireworks > i::after {
+  background: repeating-conic-gradient(from 11.25deg, color-mix(in srgb, var(--paper), white 35%) 0 3.4deg, transparent 3.4deg 22.5deg);
+  mask-image: radial-gradient(circle closest-side, transparent 0 82%, #000 85% 93%, transparent 96%);
+}
+
+/* 8. Дождь: колонка наклонена, поэтому капля летит ровно вдоль своего наклона.
+   Колонки расставлены чуть шире сцены, чтобы наклон не оставлял пустых углов. */
+.fill--rain > i {
+  left: calc(var(--x) * 1.14 - 7%);
+  rotate: 9deg;
+}
+.fill--rain > i::before {
+  width: max(1px, calc(var(--size) * .09));
+  height: calc(var(--size) * 3.2);
+  border-radius: 1px;
+  background: linear-gradient(to bottom, transparent, var(--paper));
+  opacity: calc(var(--alpha, 1) * .7);
+}
+
+@keyframes fill-fall {
+  from { transform: translateY(-12%); }
+  to { transform: translateY(104%); }
+}
+@keyframes fill-rise {
+  from { transform: translateY(104%); }
+  to { transform: translateY(-12%); }
+}
+@keyframes fill-sway {
+  from { transform: translateX(calc(-6px - var(--size) * .7)); }
+  to { transform: translateX(calc(6px + var(--size) * .7)); }
+}
+@keyframes confetti-tumble {
+  from { transform: translateX(calc(var(--size) * -1.1)) rotate(calc(var(--angle) - 60deg)) rotateX(-52deg) skew(-18deg, 4deg); }
+  to { transform: translateX(calc(var(--size) * 1.1)) rotate(calc(var(--angle) + 60deg)) rotateX(52deg) skew(-18deg, 4deg); }
+}
+@keyframes spark-tumble {
+  from { transform: translateX(-8px) rotate(var(--angle)) scale(.7); }
+  to { transform: translateX(8px) rotate(calc(var(--angle) + 180deg)) scale(1.15); }
+}
+@keyframes star-twinkle {
+  from { opacity: calc(var(--alpha, 1) * .15); transform: scale(.55); }
+  to { opacity: var(--alpha, 1); transform: scale(1.1); }
+}
+@keyframes bubble-wobble {
+  from { transform: translateX(calc(var(--size) * -.45)) scale(.95, 1.04); }
+  to { transform: translateX(calc(var(--size) * .45)) scale(1.05, .96); }
+}
+@keyframes flake-drift {
+  from { transform: translateX(calc(var(--size) * -.8)) rotate(calc(var(--angle) - 80deg)); }
+  to { transform: translateX(calc(var(--size) * .8)) rotate(calc(var(--angle) + 80deg)); }
+}
+@keyframes leaf-sway {
+  from { transform: translateX(calc(var(--size) * -.9)) rotate(calc(var(--angle) - 28deg)); }
+  to { transform: translateX(calc(var(--size) * .9)) rotate(calc(var(--angle) + 28deg)); }
+}
+@keyframes firework-burst {
+  0% { transform: scale(.12); opacity: 0; }
+  12% { opacity: 1; }
+  62% { transform: scale(1); opacity: .9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+/* Настройки неона (окно «Стили» → «Неон»). Яркость и толщина линий графика,
+   яркость и толщина рамок панелей — значения приходят переменными со сцены. */
+.series-before { filter: brightness(var(--neon-line-before-b, 100%)); }
+.series-before > path { stroke-width: var(--neon-line-before-w, 2px); }
+.after-glow-wrap, .after-dots-wrap, .after-line { filter: brightness(var(--neon-line-after-b, 100%)); }
+.after-line { stroke-width: var(--neon-line-after-w, 2.6px); }
+.after-glow { stroke-width: calc(var(--neon-line-after-w, 2.6px) * 2.5); }
+.rank-frame {
+  border-width: var(--neon-frame-leader-w, 2px);
+  filter: brightness(var(--neon-frame-leader-b, 100%));
+}
+.rank-panel--risk .rank-frame {
+  border-width: var(--neon-frame-risk-w, 2px);
+  filter: brightness(var(--neon-frame-risk-b, 100%));
 }

@@ -70,7 +70,7 @@ export default function DownloadDialog({ open, onClose, getSource }: Props) {
   return (
     <dialog
       ref={modal}
-      className="report-dialog report-dialog--download"
+      className="report-dialog report-dialog--brand report-dialog--download"
       aria-labelledby="download-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}

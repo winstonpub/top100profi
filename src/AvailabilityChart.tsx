@@ -150,19 +150,19 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
           >
             <defs>
               <linearGradient id={areaId} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#54ff9b" stopOpacity=".22" />
-                <stop offset="100%" stopColor="#54ff9b" stopOpacity=".012" />
+                <stop className="chart-area-stop" offset="0%" stopOpacity=".22" />
+                <stop className="chart-area-stop" offset="100%" stopOpacity=".012" />
               </linearGradient>
               <linearGradient id={axisId} gradientUnits="userSpaceOnUse" x1={LEFT - 4} x2={RIGHT + 7} y1="0" y2="0">
-                <stop offset="0%" stopColor="#2b4a78" />
-                <stop offset="50%" stopColor="#68c9f5" />
-                <stop offset="100%" stopColor="#2b4a78" />
+                <stop className="chart-axis-edge" offset="0%" />
+                <stop className="chart-axis-mid" offset="50%" />
+                <stop className="chart-axis-edge" offset="100%" />
               </linearGradient>
               <filter id={aquaGlow} x="-60%" y="-60%" width="220%" height="220%">
-                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#16bdff" floodOpacity=".76" />
+                <feDropShadow className="glow-before" dx="0" dy="0" stdDeviation="3" floodOpacity=".76" />
               </filter>
               <filter id={greenGlow} x="-60%" y="-60%" width="220%" height="220%">
-                <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#41f889" floodOpacity=".83" />
+                <feDropShadow className="glow-after" dx="0" dy="0" stdDeviation="4" floodOpacity=".83" />
               </filter>
               <filter id={redGlow} x="-70%" y="-70%" width="240%" height="240%">
                 <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#ff4b52" floodOpacity=".9" />
@@ -189,23 +189,32 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
               {visible.after && <path d={areaPath} fill={`url(#${areaId})`} />}
               {visible.before && (
                 <g className="series-before">
-                  <path d={beforePath} fill="none" stroke="#48ccff" strokeWidth="2" strokeDasharray="5 7" opacity=".88" />
+                  <path d={beforePath} fill="none" strokeWidth="2" strokeDasharray="5 7" opacity=".88" />
                   {departments.map(({ id, before }, index) => (
-                    <circle key={id} cx={xAt(index)} cy={yAt(before)} r="3.7" fill="#92eaff" stroke="#26aeea" filter={`url(#${aquaGlow})`} />
+                    <circle key={id} cx={xAt(index)} cy={yAt(before)} r="3.7" filter={`url(#${aquaGlow})`} />
                   ))}
                 </g>
               )}
               {visible.after && (
                 <g className="series-after">
-                  <path d={afterPath} fill="none" stroke="#39ff9b" strokeWidth="6.5" opacity=".20" filter={`url(#${greenGlow})`} />
-                  <path d={afterPath} fill="none" stroke="#68fdaa" strokeWidth="2.6" />
+                  {/* Обёртки вокруг фильтров свечения: яркость задаёт CSS-фильтр на обёртке,
+                      а фильтр-атрибут остаётся на внутреннем слое и не затирается. */}
+                  <g className="after-glow-wrap">
+                    <path className="after-glow" d={afterPath} fill="none" strokeWidth="6.5" opacity=".20" filter={`url(#${greenGlow})`} />
+                  </g>
+                  <path className="after-line" d={afterPath} fill="none" strokeWidth="2.6" />
+                  <g className="after-dots-wrap">
+                    <g filter={`url(#${greenGlow})`}>
+                      {departments.map(({ id, after }, index) => (signals[index] ? null : (
+                        <circle className="after-dot" key={id} cx={xAt(index)} cy={yAt(after)} r="4.1" />
+                      )))}
+                    </g>
+                  </g>
                   {departments.map(({ id, after }, index) => {
+                    const signal = signals[index];
+                    if (!signal) return null;
                     const x = xAt(index);
                     const y = yAt(after);
-                    const signal = signals[index];
-                    if (!signal) {
-                      return <circle key={id} cx={x} cy={y} r="4.1" fill="#c4ffbd" stroke="#59f5a0" filter={`url(#${greenGlow})`} />;
-                    }
                     const glow = signal === "down" ? redGlow : signal === "crown" ? goldGlow : greenGlow;
                     return (
                       <g key={id} className={`chart-signal chart-signal--${signal}`} data-department={id}>
