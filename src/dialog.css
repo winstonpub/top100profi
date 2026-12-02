@@ -5,7 +5,8 @@ body:has(.report-dialog[open]) { overflow: hidden; }
   inset: 0;
   width: min(700px, calc(100% - 32px));
   max-width: none;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   margin: auto;
   padding: 0;
   border: 1px solid #436b8e;
@@ -58,6 +59,12 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 .dialog-close:hover { color: white; background: #243f60; }
 .dialog-description { margin-block: 12px 17px; color: #afc3db; font-size: 14px; line-height: 1.55; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+.dialog-actions--split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
 
 .dialog-primary, .dialog-secondary {
   display: inline-flex;
@@ -173,11 +180,19 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 
 /* ── Настройки ─────────────────────────────── */
 
+/* Блок «Название»: две строки над таблицей */
+.settings-title-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
 .settings-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 13px; }
 .field { display: grid; gap: 6px; }
 
 .settings-table { border: 1px solid var(--ui-surface); border-radius: 10px; overflow: hidden; background: var(--ui-bg); }
-.settings-scroll { max-height: min(42dvh, 400px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ui-accent) var(--ui-surface); }
+.settings-scroll { max-height: min(30dvh, 280px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ui-accent) var(--ui-surface); }
 
 .settings-head, .settings-row {
   display: grid;
@@ -262,6 +277,58 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 .settings-critical p { color: var(--ui-muted); font-size: 11px; line-height: 1.3; }
 .settings-critical-value { display: flex; flex-shrink: 0; align-items: center; gap: 7px; margin-left: auto; }
 .settings-critical-value span { color: var(--ui-muted); font-size: 12px; font-weight: 700; }
+
+/* Блок переключения единиц «Отображение % или шт.» */
+.settings-unit-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-surface);
+  border-radius: 9px;
+  background: var(--ui-bg);
+}
+
+.settings-unit-mode > div:first-child { display: grid; gap: 3px; min-width: 0; flex: 1 1 280px; }
+.settings-unit-title { color: var(--ui-text); font-size: 13px; font-weight: 700; }
+.settings-unit-help { color: var(--ui-muted); font-size: 11px; line-height: 1.3; margin: 0; }
+
+.settings-unit-buttons {
+  display: inline-flex;
+  gap: 6px;
+  padding: 3px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-surface);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.settings-unit-btn {
+  min-height: 32px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s;
+  cursor: pointer;
+}
+
+.settings-unit-btn:hover {
+  color: var(--ui-text);
+}
+
+.settings-unit-btn.is-active {
+  color: var(--ui-bg);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / .35);
+}
 
 .report-dialog--brand .settings-critical input {
   width: 82px;
@@ -424,13 +491,29 @@ body:has(.report-dialog[open]) { overflow: hidden; }
   gap: 10px 14px;
 }
 
-.neon-field {
+/* Один блок — один элемент: название и две настройки (яркость и толщина) внутри него. */
+.neon-group {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 11px;
+  padding: 12px 14px;
   background: var(--ui-surface);
   border: 1px solid var(--ui-surface);
   border-radius: 10px;
+}
+
+.neon-group-title {
+  margin: 0;
+  color: var(--ui-text);
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .01em;
+}
+
+.neon-field {
+  display: grid;
+  gap: 5px;
 }
 
 .neon-field > span:first-child {
@@ -454,14 +537,14 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 
 /* ── Скачать ───────────────────────────────── */
 
-.report-dialog--download { width: min(480px, calc(100% - 32px)); }
-.format-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.report-dialog--download { width: min(650px, calc(100% - 32px)); }
+.format-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 
 .format-tile {
   display: grid;
   justify-items: center;
   gap: 5px;
-  padding: 17px 6px 14px;
+  padding: 17px 8px 14px;
   color: var(--ui-bg);
   background-color: var(--ui-accent);
   border: 1px solid var(--ui-accent);
@@ -475,7 +558,7 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 }
 
 .format-tile svg { margin-bottom: 3px; color: var(--ui-bg); }
-.format-tile strong { font-family: var(--display); font-size: 17px; font-weight: 720; line-height: 1.1; letter-spacing: -.02em; }
+.format-tile strong { font-family: var(--display); font-size: 15px; font-weight: 720; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
 .format-tile small { color: var(--ui-bg); opacity: .72; font-size: 11px; line-height: 1.2; }
 .format-tile[aria-disabled="true"] { opacity: .5; }
 .format-tile[aria-busy="true"] { opacity: 1; border-color: var(--ui-text); cursor: progress; }
@@ -499,12 +582,14 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 
 @media (max-width: 560px) {
   .neon-grid { grid-template-columns: 1fr; }
+  .format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 480px) {
   .dialog-inner { padding: 19px; }
   .dialog-close { top: 11px; right: 11px; width: 32px; height: 32px; }
   .dialog-description { font-size: 13px; }
+  .settings-title-block { grid-template-columns: 1fr; }
   .settings-dates { grid-template-columns: 1fr; }
   .settings-head, .settings-row { min-width: 760px; padding: 6px; gap: 5px; }
   .settings-row-name { font-size: 11px; }

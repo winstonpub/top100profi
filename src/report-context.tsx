@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import type { ReactNode } from "react";
-import { DEFAULT_CRITICAL_THRESHOLD, DEFAULT_DATES, DEFAULT_SIGNATURES, REMOVED_SIGNATURES, defaultDepartments } from "./dashboard-data";
-import type { Department, PeriodDates, RankSignatures } from "./dashboard-data";
+import { DEFAULT_CRITICAL_THRESHOLD, DEFAULT_DATES, DEFAULT_REPORT_TITLE, DEFAULT_SIGNATURES, REMOVED_SIGNATURES, defaultDepartments } from "./dashboard-data";
+import type { Department, PeriodDates, RankMode, RankSignatures, ReportTitle, UnitMode } from "./dashboard-data";
 
 const STORAGE_KEY = "top100profi:report";
 
@@ -11,6 +11,9 @@ type Stored = {
   departments?: Department[];
   criticalThreshold?: number;
   signatures?: Partial<RankSignatures>;
+  unitMode?: UnitMode;
+  rankMode?: RankMode;
+  reportTitle?: Partial<ReportTitle>;
 };
 
 function signatureSlot(value: unknown, fallback: RankSignatures["leader"]): RankSignatures["leader"] {
@@ -22,6 +25,13 @@ export function normalizeSignatures(value: Partial<RankSignatures> | undefined):
   return {
     leader: signatureSlot(value?.leader, DEFAULT_SIGNATURES.leader),
     laggard: signatureSlot(value?.laggard, DEFAULT_SIGNATURES.laggard),
+  };
+}
+
+export function normalizeTitle(value: Partial<ReportTitle> | undefined): ReportTitle {
+  return {
+    line1: typeof value?.line1 === "string" && value.line1.trim() ? value.line1.trim() : DEFAULT_REPORT_TITLE.line1,
+    line2: typeof value?.line2 === "string" && value.line2.trim() ? value.line2.trim() : DEFAULT_REPORT_TITLE.line2,
   };
 }
 
@@ -59,9 +69,17 @@ function readStored(): Stored {
   }
 }
 
-function writeStored(dates: PeriodDates, departments: Department[], criticalThreshold: number, signatures: RankSignatures) {
+function writeStored(
+  dates: PeriodDates,
+  departments: Department[],
+  criticalThreshold: number,
+  signatures: RankSignatures,
+  unitMode: UnitMode,
+  rankMode: RankMode,
+  reportTitle: ReportTitle,
+) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ dates, departments, criticalThreshold, signatures }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ dates, departments, criticalThreshold, signatures, unitMode, rankMode, reportTitle }));
   } catch {
     // Приватный режим браузера: данные остаются до перезагрузки страницы.
   }
@@ -72,39 +90,60 @@ type ReportValue = {
   dates: PeriodDates;
   criticalThreshold: number;
   signatures: RankSignatures;
-  saveReport: (departments: Department[], dates: PeriodDates, criticalThreshold: number, signatures: RankSignatures) => void;
+  unitMode: UnitMode;
+  rankMode: RankMode;
+  reportTitle: ReportTitle;
+  saveReport: (
+    departments: Department[],
+    dates: PeriodDates,
+    criticalThreshold: number,
+    signatures: RankSignatures,
+    unitMode: UnitMode,
+    rankMode: RankMode,
+    reportTitle: ReportTitle,
+  ) => void;
 };
 
 const ReportContext = createContext<ReportValue | null>(null);
 
 export function ReportProvider({ children }: { children: ReactNode }) {
   const [stored] = useState(readStored);
+  const storedUnitMode: UnitMode = stored.unitMode === "pieces" ? "pieces" : "percent";
   const [departments, setDepartments] = useState<Department[]>(
     stored.departments?.length ? stored.departments : defaultDepartments,
   );
   const [dates, setDates] = useState<PeriodDates>(stored.dates ?? DEFAULT_DATES);
   const [criticalThreshold, setCriticalThreshold] = useState(
     typeof stored.criticalThreshold === "number" && Number.isFinite(stored.criticalThreshold)
-      && stored.criticalThreshold >= 0 && stored.criticalThreshold <= 100
+      && stored.criticalThreshold >= 0 && (storedUnitMode === "pieces" || stored.criticalThreshold <= 100)
       ? stored.criticalThreshold : DEFAULT_CRITICAL_THRESHOLD,
   );
   const [signatures, setSignatures] = useState<RankSignatures>(normalizeSignatures(stored.signatures));
+  const [unitMode, setUnitMode] = useState<UnitMode>(storedUnitMode);
+  const [rankMode, setRankMode] = useState<RankMode>(stored.rankMode === "dynamics" ? "dynamics" : "standard");
+  const [reportTitle, setReportTitle] = useState<ReportTitle>(normalizeTitle(stored.reportTitle));
 
   const saveReport = useCallback((
     nextDepartments: Department[],
     nextDates: PeriodDates,
     nextCriticalThreshold: number,
     nextSignatures: RankSignatures,
+    nextUnitMode: UnitMode,
+    nextRankMode: RankMode,
+    nextReportTitle: ReportTitle,
   ) => {
     setDepartments(nextDepartments);
     setDates(nextDates);
     setCriticalThreshold(nextCriticalThreshold);
     setSignatures(nextSignatures);
-    writeStored(nextDates, nextDepartments, nextCriticalThreshold, nextSignatures);
+    setUnitMode(nextUnitMode);
+    setRankMode(nextRankMode);
+    setReportTitle(nextReportTitle);
+    writeStored(nextDates, nextDepartments, nextCriticalThreshold, nextSignatures, nextUnitMode, nextRankMode, nextReportTitle);
   }, []);
 
   return (
-    <ReportContext.Provider value={{ departments, dates, criticalThreshold, signatures, saveReport }}>
+    <ReportContext.Provider value={{ departments, dates, criticalThreshold, signatures, unitMode, rankMode, reportTitle, saveReport }}>
       {children}
     </ReportContext.Provider>
   );

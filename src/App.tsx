@@ -1,5 +1,5 @@
 import { Activity, ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Crown, Download, Minus, Palette, Settings, TriangleAlert, Trophy } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import AvailabilityChart from "./AvailabilityChart";
 import DownloadDialog from "./DownloadDialog";
@@ -13,7 +13,18 @@ import leaderImage from "./assets/images/leader.webp";
 import starImage from "./assets/images/star.webp";
 import trophyImage from "./assets/images/trophy.webp";
 import warningImage from "./assets/images/warning.webp";
-import { average, difference, formatDate, formatDateCompact, getLaggards, getLeaders, percent, rankPlaces, signatureFor, signedChange } from "./dashboard-data";
+import {
+  average,
+  difference,
+  formatDate,
+  formatDateCompact,
+  formatValue,
+  getLaggards,
+  getLeaders,
+  rankPlaces,
+  signatureFor,
+  signedChange,
+} from "./dashboard-data";
 import type { Department } from "./dashboard-data";
 import { useReport } from "./report-context";
 import { DEFAULT_BACKDROP, getBackdropClass, loadBackdrop, saveBackdrop } from "./backdrops";
@@ -24,30 +35,41 @@ import { DEFAULT_NEON, loadNeon, saveNeon } from "./neon";
 import type { NeonSettings } from "./neon";
 import { DEFAULT_THEME, getTheme, loadTheme, saveTheme } from "./themes";
 import type { ThemeId } from "./themes";
+import { fitReportTitle } from "./title-fit";
 
 function IceType({ children }: { children: string }) {
   return <span className="ice-type">{children}<span className="ice-type-face" aria-hidden="true">{children}</span></span>;
 }
 
 function Summary() {
-  const { departments, dates } = useReport();
+  const { departments, dates, unitMode } = useReport();
   const before = average(departments, "before");
   const after = average(departments, "after");
   const change = Number((after - before).toFixed(1));
+  // В процентах: рост — зелёный, падение — красный.
+  // В штуках: снижение показателя — это улучшение (зелёный), рост — ухудшение (красный).
+  const isGood = unitMode === "pieces" ? change < 0 : change > 0;
+  const isBad = unitMode === "pieces" ? change > 0 : change < 0;
+  const statusClass = isGood ? "is-up" : isBad ? "is-down" : "";
+
   return (
-    <div className="summary" role="group" aria-label={`Общий показатель: ${formatDate(dates.before)} — ${percent(before, 1)}, ${formatDate(dates.after)} — ${percent(after, 1)}, ${signedChange(change, 1)}`}>
+    <div
+      className="summary"
+      role="group"
+      aria-label={`Общий показатель: ${formatDate(dates.before)} — ${formatValue(before, unitMode, 1)}, ${formatDate(dates.after)} — ${formatValue(after, unitMode, 1)}, ${signedChange(change, 1, unitMode)}`}
+    >
       <span className="summary-symbol"><Activity size={21} strokeWidth={1.8} aria-hidden="true" /></span>
       <div className="summary-main">
         <p>Общий показатель</p>
         <div className="summary-values">
-          <span className="summary-before">{percent(before, 1)}</span>
+          <span className="summary-before">{formatValue(before, unitMode, 1)}</span>
           <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
-          <strong className={change < 0 ? "is-down" : "is-up"}>{percent(after, 1)}</strong>
+          <strong className={statusClass}>{formatValue(after, unitMode, 1)}</strong>
         </div>
       </div>
-      <span className={`summary-delta ${change < 0 ? "is-down" : "is-up"}`}>
+      <span className={`summary-delta ${statusClass}`}>
         {change < 0 ? <ArrowDownRight size={14} /> : change > 0 ? <ArrowUpRight size={14} /> : <Minus size={14} />}
-        {signedChange(change, 1)}
+        {signedChange(change, 1, unitMode)}
       </span>
     </div>
   );
@@ -60,8 +82,8 @@ type RankPanelProps = {
 };
 
 function RankPanel({ variant, entries, onSelect }: RankPanelProps) {
-  const { dates, departments, signatures } = useReport();
-  const places = rankPlaces(departments);
+  const { dates, departments, signatures, unitMode, rankMode } = useReport();
+  const places = rankPlaces(departments, unitMode, rankMode);
   const isLeader = variant === "leader";
   return (
     <article className={`rank-panel rank-panel--${variant}`} aria-labelledby={`rank-title-${variant}`}>
@@ -75,19 +97,26 @@ function RankPanel({ variant, entries, onSelect }: RankPanelProps) {
           <ol className="rank-list">
             {entries.map((item, index) => {
               const change = difference(item);
-              const status = change < 0 ? "is-down" : "is-up";
+              const isGood = unitMode === "pieces" ? change < 0 : change > 0;
+              const isBad = unitMode === "pieces" ? change > 0 : change < 0;
+              const status = isGood ? "is-up" : isBad ? "is-down" : "";
               const Icon = index === 0 && isLeader ? Crown : change < 0 ? ArrowDownRight : change > 0 ? ArrowUpRight : Minus;
               return (
                 <li key={item.id}>
-                  <button type="button" className="rank-row" onClick={() => onSelect(item)} aria-label={`Отдел ${item.id}, ${percent(item.after)}. Подробнее`}>
+                  <button type="button" className="rank-row" onClick={() => onSelect(item)} aria-label={`Отдел ${item.id}, ${formatValue(item.after, unitMode)}. Подробнее`}>
                     <span className={`rank-row-icon ${index === 0 && isLeader ? "rank-row-icon--gold" : status}`}><Icon size={17} strokeWidth={2.1} aria-hidden="true" /></span>
                     <span className="rank-row-label">
-                      <strong>Отдел {item.id}</strong>
+                      <strong>
+                        Отдел {item.id}
+                        {rankMode === "dynamics" && (
+                          <em className={`rank-row-delta ${status}`}>{signedChange(change, 2, unitMode)}</em>
+                        )}
+                      </strong>
                       <small className={signatureFor(signatures, places.get(item.id)) ? "rank-note" : ""}>
-                        {signatureFor(signatures, places.get(item.id)) || `${formatDateCompact(dates.before)} · ${percent(item.before)}`}
+                        {signatureFor(signatures, places.get(item.id)) || `${formatDateCompact(dates.before)} · ${formatValue(item.before, unitMode)}`}
                       </small>
                     </span>
-                    <span className="rank-value">{percent(item.after)}</span>
+                    <span className="rank-value">{formatValue(item.after, unitMode)}</span>
                   </button>
                 </li>
               );
@@ -118,8 +147,9 @@ function RankPanel({ variant, entries, onSelect }: RankPanelProps) {
 }
 
 export default function App() {
-  const { departments } = useReport();
+  const { departments, unitMode, rankMode, reportTitle } = useReport();
   const stage = useRef<HTMLDivElement>(null);
+  const rankGrid = useRef<HTMLElement>(null);
   const [selected, setSelected] = useState<Department | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -131,6 +161,31 @@ export default function App() {
   /** Закреплённый выбор: закрытие окна без «Сохранить» возвращает предпросмотр. */
   const savedStyles = useRef({ theme: themeId, backdrop: backdropId, filling: fillingId, neon });
   const [pinned, setPinned] = useState<number | null>(null);
+
+  /**
+   * Обе строки названия подгоняются под ширину панелей «Лидеры / Отстающие»:
+   * строка 1 — целиком, строка 2 — вместе с общим показателем справа.
+   */
+  useEffect(() => {
+    const root = stage.current;
+    if (!root) return;
+    let frame = 0;
+    const fit = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => fitReportTitle(root));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(root);
+    if (rankGrid.current) observer.observe(rankGrid.current);
+    window.addEventListener("resize", fit);
+    document.fonts?.ready.then(fit).catch(() => undefined);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [reportTitle.line1, reportTitle.line2, departments, unitMode, rankMode]);
 
   /** Цвет, фон, наполнение и неон применяются сразу как предпросмотр; сохраняются только по кнопке. */
   function closeStyles() {
@@ -169,8 +224,8 @@ export default function App() {
     "--neon-frame-risk-w": `${neon.frameRiskW}px`,
   } as CSSProperties;
 
-  const leaders = getLeaders(departments);
-  const laggards = getLaggards(departments);
+  const leaders = getLeaders(departments, unitMode, rankMode);
+  const laggards = getLaggards(departments, unitMode, rankMode);
 
   function showOnChart(id: number) {
     setSelected(null);
@@ -187,7 +242,7 @@ export default function App() {
       <a href="#main-content" className="skip-link">К содержанию</a>
       <header className="topbar">
         <div className="layout topbar-inner">
-          <a href="#overview" className="brand" aria-label="Доступность товара, ТОП-100 ПРОФИ — наверх">
+          <a href="#overview" className="brand" aria-label={`${reportTitle.line1}, ${reportTitle.line2} — наверх`}>
             <img className="brand-logo" src={logoUrl} alt="" aria-hidden="true" width={727} height={188} />
           </a>
           <div className="header-actions">
@@ -211,16 +266,16 @@ export default function App() {
             <header className="report-heading">
               <div className="report-block">
                 <div className="report-main">
-                  <h1><IceType>ДОСТУПНОСТЬ ТОВАРА</IceType></h1>
+                  <h1><IceType>{reportTitle.line1}</IceType></h1>
                 </div>
                 <div className="report-line">
-                  <p className="report-title"><IceType>ТОП-100 ПРОФИ</IceType></p>
+                  <p className="report-title"><IceType>{reportTitle.line2}</IceType></p>
                   <Summary />
                 </div>
               </div>
             </header>
 
-            <section className="rank-grid" aria-label="Рейтинг отделов">
+            <section className="rank-grid" aria-label="Рейтинг отделов" ref={rankGrid}>
               <RankPanel variant="leader" entries={leaders} onSelect={setSelected} />
               <RankPanel variant="risk" entries={laggards} onSelect={setSelected} />
             </section>

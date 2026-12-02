@@ -23,22 +23,49 @@ export const DEFAULT_NEON: NeonSettings = {
 
 export type NeonControl = {
   key: keyof NeonSettings;
-  label: string;
+  /** Название настройки внутри блока элемента: «Яркость» или «Толщина». */
+  metric: "Яркость" | "Толщина";
   min: number;
   max: number;
   step: number;
   unit: "%" | "px";
 };
 
-export const neonControls: NeonControl[] = [
-  { key: "lineBeforeB", label: "Прошлый срез · яркость", min: 50, max: 150, step: 5, unit: "%" },
-  { key: "lineBeforeW", label: "Прошлый срез · толщина", min: 1, max: 5, step: 0.2, unit: "px" },
-  { key: "lineAfterB", label: "Текущий срез · яркость", min: 50, max: 150, step: 5, unit: "%" },
-  { key: "lineAfterW", label: "Текущий срез · толщина", min: 1, max: 5, step: 0.2, unit: "px" },
-  { key: "frameLeaderB", label: "Лидеры · яркость", min: 50, max: 150, step: 5, unit: "%" },
-  { key: "frameLeaderW", label: "Лидеры · толщина", min: 1, max: 5, step: 1, unit: "px" },
-  { key: "frameRiskB", label: "Отстающие · яркость", min: 50, max: 150, step: 5, unit: "%" },
-  { key: "frameRiskW", label: "Отстающие · толщина", min: 1, max: 5, step: 1, unit: "px" },
+export type NeonGroup = {
+  title: string;
+  controls: NeonControl[];
+};
+
+/** Четыре блока «Неона»: у каждого элемента яркость и толщина в одной карточке. */
+export const neonGroups: NeonGroup[] = [
+  {
+    title: "Прошлый срез",
+    controls: [
+      { key: "lineBeforeB", metric: "Яркость", min: 50, max: 150, step: 5, unit: "%" },
+      { key: "lineBeforeW", metric: "Толщина", min: 1, max: 5, step: 0.2, unit: "px" },
+    ],
+  },
+  {
+    title: "Текущий срез",
+    controls: [
+      { key: "lineAfterB", metric: "Яркость", min: 50, max: 150, step: 5, unit: "%" },
+      { key: "lineAfterW", metric: "Толщина", min: 1, max: 5, step: 0.2, unit: "px" },
+    ],
+  },
+  {
+    title: "Лидеры",
+    controls: [
+      { key: "frameLeaderB", metric: "Яркость", min: 50, max: 150, step: 5, unit: "%" },
+      { key: "frameLeaderW", metric: "Толщина", min: 1, max: 5, step: 1, unit: "px" },
+    ],
+  },
+  {
+    title: "Отстающие",
+    controls: [
+      { key: "frameRiskB", metric: "Яркость", min: 50, max: 150, step: 5, unit: "%" },
+      { key: "frameRiskW", metric: "Толщина", min: 1, max: 5, step: 1, unit: "px" },
+    ],
+  },
 ];
 
 const STORAGE_KEY = "top100profi:neon";

@@ -242,9 +242,10 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   white-space: nowrap;
 }
 
-/* Надпись «ДОСТУПНОСТЬ ТОВАРА» шире размера шрифта в 15.37 раза; запас не даёт ей выйти за блок. */
+/* Базовый размер первой строки названия. В App.tsx работает скрипт точной подгонки
+   под ширину блока (строка 2 + общий показатель), чтобы при любом тексте название строго не выходило за блок. */
 .report-main h1 {
-  font-size: calc(100cqw / 15.45);
+  font-size: clamp(22px, calc(100cqw / 15.45), 68px);
   line-height: 1.035;
 }
 
@@ -284,6 +285,9 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   gap: clamp(16px, 2.35cqw, 35px);
   margin-top: 14px;
 }
+
+/* Длинная вторая строка названия: показатель встаёт под ней, а текст не выходит за панели. */
+.report-line.is-title-stacked { flex-direction: column; }
 
 .report-title {
   font-size: clamp(26px, 4.16cqw, 63px);
@@ -499,7 +503,23 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
 
 .rank-row-icon--gold { color: #ffd477; }
 .rank-row-label { display: grid; align-content: center; gap: 2px; min-width: 0; }
-.rank-row-label strong { font-size: 15px; font-weight: 660; line-height: 1.1; white-space: nowrap; }
+.rank-row-label strong {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 660;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.rank-row-delta {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: .92;
+}
 .rank-row-label small {
   overflow: hidden;
   color: #afc1d2;
@@ -839,7 +859,8 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   .rank-heading h2 { font-size: clamp(17px, 4.65cqw, 24px); }
   .rank-list { gap: 5px; }
   .rank-row { min-height: 44px; padding: 4px 6px 4px 5px; column-gap: 5px; row-gap: 1px; border-radius: 7px; }
-  .rank-row-label strong { font-size: 12px; }
+  .rank-row-label strong { font-size: 12px; gap: 5px; }
+  .rank-row-delta { font-size: 9.5px; }
   .rank-row-label small { font-size: 9px; }
   .rank-row-icon { width: 20px; height: 23px; border-radius: 5px; }
   .rank-row-icon svg { width: 12px; height: 12px; }
@@ -868,6 +889,7 @@ button, a, textarea, [tabindex] { outline-offset: 4px; }
   .rank-row { column-gap: 4px; }
   .rank-row-icon { width: 17px; }
   .rank-row-label strong { font-size: 11px; }
+  .rank-row-delta { display: none; }
   .rank-value { font-size: 16px; }
 }
 

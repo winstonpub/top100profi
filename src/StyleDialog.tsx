@@ -6,7 +6,7 @@ import type { BackdropId } from "./backdrops";
 import Filling from "./Filling";
 import { fillings } from "./fillings";
 import type { FillingId } from "./fillings";
-import { neonControls } from "./neon";
+import { neonGroups } from "./neon";
 import type { NeonSettings } from "./neon";
 import { getTheme, themes } from "./themes";
 import type { ThemeId } from "./themes";
@@ -124,26 +124,31 @@ export default function StyleDialog({
         <h2 className="styles-heading" id="neon-label">Неон</h2>
 
         <div className="neon-grid" role="group" aria-labelledby="neon-label">
-          {neonControls.map((control) => (
-            <label key={control.key} className="neon-field">
-              <span>{control.label}</span>
-              <span className="neon-field-row">
-                <input
-                  type="range"
-                  min={control.min}
-                  max={control.max}
-                  step={control.step}
-                  value={neon[control.key]}
-                  aria-label={control.label}
-                  onChange={(event) => onPreviewNeon(control.key, Number(event.target.value))}
-                />
-                <output>{neon[control.key]} {control.unit}</output>
-              </span>
-            </label>
+          {neonGroups.map((group) => (
+            <div key={group.title} className="neon-group">
+              <h3 className="neon-group-title">{group.title}</h3>
+              {group.controls.map((control) => (
+                <label key={control.key} className="neon-field">
+                  <span>{control.metric}</span>
+                  <span className="neon-field-row">
+                    <input
+                      type="range"
+                      min={control.min}
+                      max={control.max}
+                      step={control.step}
+                      value={neon[control.key]}
+                      aria-label={`${group.title} · ${control.metric.toLowerCase()}`}
+                      onChange={(event) => onPreviewNeon(control.key, Number(event.target.value))}
+                    />
+                    <output>{neon[control.key]} {control.unit}</output>
+                  </span>
+                </label>
+              ))}
+            </div>
           ))}
         </div>
 
-        <div className="dialog-actions">
+        <div className="dialog-actions dialog-actions--split">
           <button type="button" className="dialog-primary" onClick={onCommit}><Save size={16} /> Сохранить</button>
           <button type="button" className="dialog-secondary" onClick={onReset}>
             <RotateCcw size={15} /> Сбросить

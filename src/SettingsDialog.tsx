@@ -2,18 +2,32 @@ import { ChevronDown, RotateCcw, Save, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { DEFAULT_CRITICAL_THRESHOLD, DEFAULT_DATES, DEFAULT_SIGNATURES, defaultDepartments, formatDate, percent, placeLabel, rankPlaces, signedChange, signatureGroups } from "./dashboard-data";
-import type { Department, RankSignatures } from "./dashboard-data";
-import { normalizeSignatures, useReport } from "./report-context";
+import {
+  DEFAULT_CRITICAL_THRESHOLD,
+  DEFAULT_DATES,
+  DEFAULT_REPORT_TITLE,
+  DEFAULT_SIGNATURES,
+  defaultDepartments,
+  formatDate,
+  formatValue,
+  placeLabel,
+  rankPlaces,
+  signedChange,
+  signatureGroups,
+} from "./dashboard-data";
+import type { RankMode, RankPlace, RankSignatures, ReportTitle, UnitMode } from "./dashboard-data";
+import { normalizeSignatures, normalizeTitle, useReport } from "./report-context";
 
-type DraftRow = { id: number; before: string; after: string };
-type Props = { open: boolean; onClose: () => void };
+type Props = {
+  open: boolean;
+  onClose: () => void;
+};
 
-const parseValue = (value: string) => Number(value.replace(",", "."));
-const isValidValue = (value: number) => Number.isFinite(value) && value >= 0 && value <= 100;
-const round2 = (value: number) => Math.round(value * 100) / 100;
-const toDraft = (list: Pick<Department, "id" | "before" | "after">[]): DraftRow[] =>
-  list.map(({ id, before, after }) => ({ id, before: before.toFixed(2), after: after.toFixed(2) }));
+type RowDraft = {
+  id: number;
+  before: string;
+  after: string;
+};
 
 function cloneSignatures(signatures: RankSignatures): RankSignatures {
   return { leader: [...signatures.leader], laggard: [...signatures.laggard] };
@@ -167,82 +181,116 @@ function SignatureField({ value, onChange, label }: { value: string; onChange: (
   );
 }
 
+const round2 = (number: number) => Number(number.toFixed(2));
+const parseValue = (text: string) => Number(text.trim().replace(",", "."));
+const isValidValue = (number: number, unitMode: UnitMode) =>
+  Number.isFinite(number) && number >= 0 && (unitMode === "pieces" || number <= 100);
+
+/** Цвет изменения: в процентах плюс — зелёный и минус — красный; в штуках минус — зелёный и плюс — красный. */
+function deltaTone(delta: number | null, unitMode: UnitMode) {
+  if (delta === null || round2(delta) === 0) return "";
+  if (unitMode === "pieces") {
+    return delta < 0 ? "is-up" : "is-down";
+  }
+  return delta > 0 ? "is-up" : "is-down";
+}
+
 export default function SettingsDialog({ open, onClose }: Props) {
-  const { departments, dates, criticalThreshold, signatures, saveReport } = useReport();
+  const { departments, dates, criticalThreshold, signatures, unitMode, rankMode, reportTitle, saveReport } = useReport();
   const modal = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const [rows, setRows] = useState<DraftRow[]>([]);
-  const [dateBefore, setDateBefore] = useState("");
-  const [dateAfter, setDateAfter] = useState("");
-  const [criticalInput, setCriticalInput] = useState(String(DEFAULT_CRITICAL_THRESHOLD));
+  const [dateBefore, setDateBefore] = useState(dates.before);
+  const [dateAfter, setDateAfter] = useState(dates.after);
+  const [rows, setRows] = useState<RowDraft[]>(() =>
+    departments.map((item) => ({ id: item.id, before: String(item.before), after: String(item.after) }))
+  );
   const [draftSignatures, setDraftSignatures] = useState<RankSignatures>(DEFAULT_SIGNATURES);
-  const [error, setError] = useState("");
+  const [criticalInput, setCriticalInput] = useState<string>(String(criticalThreshold));
+  const [draftUnitMode, setDraftUnitMode] = useState<UnitMode>(unitMode);
+  const [draftRankMode, setDraftRankMode] = useState<RankMode>(rankMode);
+  const [draftTitle, setDraftTitle] = useState<ReportTitle>(reportTitle);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = modal.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    if (open) closeButton.current?.focus();
     if (!open && dialog.open) dialog.close();
     if (open) {
-      setRows(toDraft(departments));
+      closeButton.current?.focus();
       setDateBefore(dates.before);
       setDateAfter(dates.after);
+      setRows(departments.map((item) => ({ id: item.id, before: String(item.before), after: String(item.after) })));
       setCriticalInput(String(criticalThreshold));
       setDraftSignatures(cloneSignatures(signatures));
-      setError("");
+      setDraftUnitMode(unitMode);
+      setDraftRankMode(rankMode);
+      setDraftTitle(reportTitle);
+      setError(null);
     }
-    // Черновик создаётся заново при каждом открытии окна.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  const parsed = rows.map((row) => ({ id: row.id, before: parseValue(row.before), after: parseValue(row.after) }));
-  const valid = rows.length > 0 && parsed.every((row) => isValidValue(row.before) && isValidValue(row.after));
-  const totalOf = (key: "before" | "after") =>
-    parsed.reduce((sum, row) => sum + (isValidValue(row[key]) ? row[key] : 0), 0) / Math.max(1, parsed.length);
-  const totalBefore = totalOf("before");
-  const totalAfter = totalOf("after");
-  const totalDelta = totalAfter - totalBefore;
+  }, [open, dates, departments, criticalThreshold, signatures, unitMode, rankMode, reportTitle]);
 
   function updateRow(id: number, key: "before" | "after", value: string) {
-    setRows((previous) => previous.map((row) => row.id === id ? { ...row, [key]: value } : row));
+    setRows((current) => current.map((item) => item.id === id ? { ...item, [key]: value } : item));
+    setError(null);
   }
 
+  const parsed = rows.map((row) => ({
+    id: row.id,
+    before: parseValue(row.before),
+    after: parseValue(row.after),
+  }));
+
+  const valid = parsed.every((item) => isValidValue(item.before, draftUnitMode) && isValidValue(item.after, draftUnitMode));
+  const totalBefore = valid && parsed.length ? parsed.reduce((sum, item) => sum + item.before, 0) / parsed.length : 0;
+  const totalAfter = valid && parsed.length ? parsed.reduce((sum, item) => sum + item.after, 0) / parsed.length : 0;
+  const totalDelta = round2(totalAfter - totalBefore);
+
   function resetDraft() {
-    setRows(toDraft(defaultDepartments));
     setDateBefore(DEFAULT_DATES.before);
     setDateAfter(DEFAULT_DATES.after);
-    setCriticalInput(String(DEFAULT_CRITICAL_THRESHOLD));
+    setRows(defaultDepartments.map((item) => ({ id: item.id, before: String(item.before), after: String(item.after) })));
     setDraftSignatures(cloneSignatures(DEFAULT_SIGNATURES));
-    setError("");
+    setCriticalInput(String(DEFAULT_CRITICAL_THRESHOLD));
+    setDraftUnitMode("percent");
+    setDraftRankMode("standard");
+    setDraftTitle(DEFAULT_REPORT_TITLE);
+    setError(null);
   }
 
   function save() {
     if (!dateBefore || !dateAfter) {
-      setError("Выберите обе даты сравнения.");
+      setError("Укажите обе даты сравнения.");
       return;
     }
-    if (dateAfter < dateBefore) {
-      setError("Текущий срез не может быть раньше прошлого.");
+    if (dateBefore > dateAfter) {
+      setError("Первая дата не может быть позже второй.");
       return;
     }
+    const maxMsg = draftUnitMode === "pieces" ? "от 0" : "от 0 до 100";
     if (!valid) {
-      setError("Проценты должны быть числами от 0 до 100.");
+      setError(`Проверьте значения отделов: числа должны быть ${maxMsg}.`);
       return;
     }
     const nextCriticalThreshold = parseValue(criticalInput);
-    if (!criticalInput.trim() || !isValidValue(nextCriticalThreshold)) {
-      setError("Критический показатель должен быть числом от 0 до 100 п.п.");
+    if (!Number.isFinite(nextCriticalThreshold) || nextCriticalThreshold < 0 || (draftUnitMode === "percent" && nextCriticalThreshold > 100)) {
+      setError(`Критический показатель должен быть ${draftUnitMode === "pieces" ? "неотрицательным числом" : "числом от 0 до 100"}.`);
       return;
     }
+
     saveReport(
-      parsed.map((row) => ({ id: row.id, before: round2(row.before), after: round2(row.after) })),
+      parsed.map((item) => ({ id: item.id, before: round2(item.before), after: round2(item.after) })),
       { before: dateBefore, after: dateAfter },
       round2(nextCriticalThreshold),
       normalizeSignatures(draftSignatures),
+      draftUnitMode,
+      draftRankMode,
+      normalizeTitle(draftTitle),
     );
     onClose();
   }
+
+  const placesMap = valid ? rankPlaces(parsed, draftUnitMode, draftRankMode) : new Map<number, RankPlace>();
 
   return (
     <dialog
@@ -260,8 +308,32 @@ export default function SettingsDialog({ open, onClose }: Props) {
         <p className="dialog-kicker">Редактирование отчёта</p>
         <h2 id="settings-title">Настройки</h2>
         <p className="dialog-description">
-          Измените проценты отделов и даты сравнения. После сохранения обновятся лидеры, отстающие, общий показатель и график.
+          Измените название, даты, значения отделов и единицу измерения. После сохранения обновятся заголовок, лидеры, отстающие, общий показатель и график.
         </p>
+
+        {/* Блок «Название»: две строки над таблицей */}
+        <div className="settings-title-block">
+          <label className="field">
+            <span>Название · строка 1</span>
+            <input
+              type="text"
+              maxLength={40}
+              value={draftTitle.line1}
+              placeholder={DEFAULT_REPORT_TITLE.line1}
+              onChange={(event) => setDraftTitle((prev) => ({ ...prev, line1: event.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>Название · строка 2</span>
+            <input
+              type="text"
+              maxLength={40}
+              value={draftTitle.line2}
+              placeholder={DEFAULT_REPORT_TITLE.line2}
+              onChange={(event) => setDraftTitle((prev) => ({ ...prev, line2: event.target.value }))}
+            />
+          </label>
+        </div>
 
         <div className="settings-dates">
           <label className="field">
@@ -287,8 +359,8 @@ export default function SettingsDialog({ open, onClose }: Props) {
             {rows.map((row) => {
               const before = parseValue(row.before);
               const after = parseValue(row.after);
-              const delta = isValidValue(before) && isValidValue(after) ? after - before : null;
-              const place = isValidValue(before) && isValidValue(after) ? rankPlaces(parsed.filter((item) => isValidValue(item.before) && isValidValue(item.after))).get(row.id) : undefined;
+              const delta = isValidValue(before, draftUnitMode) && isValidValue(after, draftUnitMode) ? after - before : null;
+              const place = placesMap.get(row.id);
               return (
                 <div className="settings-row" key={row.id}>
                   <span className="settings-row-name">Отдел {row.id}</span>
@@ -296,8 +368,8 @@ export default function SettingsDialog({ open, onClose }: Props) {
                     type="number"
                     inputMode="decimal"
                     min={0}
-                    max={100}
-                    step={0.01}
+                    max={draftUnitMode === "pieces" ? undefined : 100}
+                    step={draftUnitMode === "pieces" ? 1 : 0.01}
                     value={row.before}
                     aria-label={`Отдел ${row.id}, ${dateBefore ? formatDate(dateBefore) : "первая дата"}`}
                     onChange={(event) => updateRow(row.id, "before", event.target.value)}
@@ -306,14 +378,14 @@ export default function SettingsDialog({ open, onClose }: Props) {
                     type="number"
                     inputMode="decimal"
                     min={0}
-                    max={100}
-                    step={0.01}
+                    max={draftUnitMode === "pieces" ? undefined : 100}
+                    step={draftUnitMode === "pieces" ? 1 : 0.01}
                     value={row.after}
                     aria-label={`Отдел ${row.id}, ${dateAfter ? formatDate(dateAfter) : "вторая дата"}`}
                     onChange={(event) => updateRow(row.id, "after", event.target.value)}
                   />
-                  <span className={`settings-delta ${delta === null ? "" : delta < 0 ? "is-down" : "is-up"}`}>
-                    {delta === null ? "—" : signedChange(delta)}
+                  <span className={`settings-delta ${deltaTone(delta, draftUnitMode)}`}>
+                    {delta === null ? "—" : signedChange(delta, 2, draftUnitMode)}
                   </span>
                   <span className={`rank-place${place ? ` rank-place--${place.kind}` : ""}`}>{place ? placeLabel(place) : "—"}</span>
                   {place ? (
@@ -335,16 +407,16 @@ export default function SettingsDialog({ open, onClose }: Props) {
 
         <div className="settings-total">
           <span>Общий показатель</span>
-          <strong>{valid ? `${percent(totalBefore, 1)} → ${percent(totalAfter, 1)}` : "—"}</strong>
-          <span className={`settings-delta ${valid ? totalDelta < 0 ? "is-down" : "is-up" : ""}`}>
-            {valid ? signedChange(totalDelta, 1) : ""}
+          <strong>{valid ? `${formatValue(totalBefore, draftUnitMode, 1)} → ${formatValue(totalAfter, draftUnitMode, 1)}` : "—"}</strong>
+          <span className={`settings-delta ${valid ? deltaTone(totalDelta, draftUnitMode) : ""}`}>
+            {valid ? signedChange(totalDelta, 1, draftUnitMode) : ""}
           </span>
         </div>
 
         <div className="settings-critical">
           <div>
             <label htmlFor="critical-threshold">Критический показатель</label>
-            <p id="critical-help">Порог роста или падения для маркеров на графике</p>
+            <p id="critical-help">Порог изменения для цветных маркеров на графике</p>
           </div>
           <div className="settings-critical-value">
             <input
@@ -352,19 +424,79 @@ export default function SettingsDialog({ open, onClose }: Props) {
               type="number"
               inputMode="decimal"
               min="0"
-              max="100"
-              step="0.01"
+              max={draftUnitMode === "pieces" ? undefined : 100}
+              step={draftUnitMode === "pieces" ? 1 : 0.01}
               value={criticalInput}
               onChange={(event) => setCriticalInput(event.target.value)}
               aria-describedby="critical-help"
             />
-            <span>п.п.</span>
+            <span>{draftUnitMode === "pieces" ? "шт." : "%"}</span>
+          </div>
+        </div>
+
+        {/* Блок «Фильтрация Лидеров и Отстающих» */}
+        <div className="settings-unit-mode">
+          <div>
+            <span className="settings-unit-title">Фильтрация Лидеров и Отстающих</span>
+            <p className="settings-unit-help">
+              «Динамика» отбирает отделы по улучшению и ухудшению между срезами, «Стандартный» — по текущему показателю.
+            </p>
+          </div>
+          <div className="settings-unit-buttons" role="radiogroup" aria-label="Фильтрация Лидеров и Отстающих">
+            <button
+              type="button"
+              className={`settings-unit-btn ${draftRankMode === "dynamics" ? "is-active" : ""}`}
+              role="radio"
+              aria-checked={draftRankMode === "dynamics"}
+              onClick={() => setDraftRankMode("dynamics")}
+            >
+              Динамика
+            </button>
+            <button
+              type="button"
+              className={`settings-unit-btn ${draftRankMode === "standard" ? "is-active" : ""}`}
+              role="radio"
+              aria-checked={draftRankMode === "standard"}
+              onClick={() => setDraftRankMode("standard")}
+            >
+              Стандартный
+            </button>
+          </div>
+        </div>
+
+        {/* Блок «Отображение % или шт.» */}
+        <div className="settings-unit-mode">
+          <div>
+            <span className="settings-unit-title">Отображение % или шт.</span>
+            <p className="settings-unit-help">
+              В процентах лидеры — с максимальным значением. В штуках лидеры — с минимальным (от меньшего к большему).
+            </p>
+          </div>
+          <div className="settings-unit-buttons" role="radiogroup" aria-label="Единица измерения">
+            <button
+              type="button"
+              className={`settings-unit-btn ${draftUnitMode === "percent" ? "is-active" : ""}`}
+              role="radio"
+              aria-checked={draftUnitMode === "percent"}
+              onClick={() => setDraftUnitMode("percent")}
+            >
+              Проценты
+            </button>
+            <button
+              type="button"
+              className={`settings-unit-btn ${draftUnitMode === "pieces" ? "is-active" : ""}`}
+              role="radio"
+              aria-checked={draftUnitMode === "pieces"}
+              onClick={() => setDraftUnitMode("pieces")}
+            >
+              Штуки
+            </button>
           </div>
         </div>
 
         {error && <p className="settings-error" role="alert">{error}</p>}
 
-        <div className="dialog-actions">
+        <div className="dialog-actions dialog-actions--split">
           <button type="button" className="dialog-primary" onClick={save}><Save size={16} /> Сохранить</button>
           <button type="button" className="dialog-secondary" onClick={resetDraft}><RotateCcw size={15} /> Сбросить</button>
         </div>

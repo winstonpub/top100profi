@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { difference, formatDate, getChartSignal, percent, signedChange } from "./dashboard-data";
+import { difference, formatDate, formatValue, getChartSignal, signedChange } from "./dashboard-data";
 import type { Series } from "./dashboard-data";
 import { useReport } from "./report-context";
 
@@ -12,7 +12,6 @@ const LEFT = 56;
 const RIGHT = WIDTH - 24;
 
 const chartLabel = (index: number) => String(index).padStart(2, "0");
-const tickLabel = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 
 type ChartProps = {
   pinned: number | null;
@@ -20,7 +19,7 @@ type ChartProps = {
 };
 
 export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
-  const { departments, dates, criticalThreshold } = useReport();
+  const { departments, dates, criticalThreshold, unitMode } = useReport();
   const [visible, setVisible] = useState({ before: true, after: true });
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
@@ -34,27 +33,34 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
   const goldGlow = `${uid}-gold`;
   const areaId = `${uid}-area`;
   const axisId = `${uid}-axis`;
-  const signals = departments.map((item) => getChartSignal(item, criticalThreshold));
+  const signals = departments.map((item) => getChartSignal(item, criticalThreshold, unitMode));
 
   const domain = useMemo(() => {
     const values = departments.flatMap((item) => [item.before, item.after]);
     const low = Math.min(...values);
     const high = Math.max(...values);
     let min = Math.max(0, Math.floor(low) - 1);
-    let max = Math.min(100, Math.ceil(high) + 1);
+    let max = unitMode === "pieces" ? Math.ceil(high) + 1 : Math.min(100, Math.ceil(high) + 1);
     if (max - min < 4) {
       const middle = (min + max) / 2;
-      min = Math.max(0, middle - 2);
-      max = Math.min(100, middle + 2);
+      min = Math.max(0, Math.floor(middle - 2));
+      max = unitMode === "pieces" ? Math.ceil(middle + 2) : Math.min(100, Math.ceil(middle + 2));
     }
     return { min, max };
-  }, [departments]);
+  }, [departments, unitMode]);
 
   const step = (RIGHT - LEFT) / (departments.length - 1);
   const xAt = (index: number) => LEFT + step * index;
-  const yAt = (value: number) => TOP + ((domain.max - value) / (domain.max - domain.min)) * (AXIS - TOP);
+  const yAt = (value: number) => TOP + ((domain.max - value) / (domain.max - domain.min || 1)) * (AXIS - TOP);
   const tickStep = Math.max(1, Math.round((domain.max - domain.min) / 4));
   const ticks = [...new Set([0, 1, 2, 3].map((index) => domain.min + tickStep * index).concat(domain.max))];
+
+  const tickLabel = (value: number) => {
+    if (unitMode === "pieces") {
+      return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    }
+    return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+  };
 
   const makeLine = (series: Series) => departments.map((item, index) =>
     `${index === 0 ? "M" : "L"}${xAt(index)},${yAt(item[series])}`,
@@ -144,7 +150,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="data-chart"
-            aria-label="Сравнение доступности товара по пятнадцати отделам"
+            aria-label="Сравнение показателей по пятнадцати отделам"
             role="group"
             onPointerLeave={() => setHovered(null)}
           >
@@ -185,7 +191,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
               <line x1={LEFT - 4} x2={RIGHT + 7} y1={AXIS} y2={AXIS} stroke={`url(#${axisId})`} className="chart-axis" />
             </g>
 
-            <g className="plot-reveal" aria-hidden="true" key={`${departments.map((item) => `${item.before}-${item.after}`).join()}`}>
+            <g className="plot-reveal" aria-hidden="true" key={`${unitMode}-${departments.map((item) => `${item.before}-${item.after}`).join()}`}>
               {visible.after && <path d={areaPath} fill={`url(#${areaId})`} />}
               {visible.before && (
                 <g className="series-before">
@@ -197,8 +203,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
               )}
               {visible.after && (
                 <g className="series-after">
-                  {/* Обёртки вокруг фильтров свечения: яркость задаёт CSS-фильтр на обёртке,
-                      а фильтр-атрибут остаётся на внутреннем слое и не затирается. */}
+                  {/* Обёртки вокруг фильтров свечения: яркость задаёт CSS-фильтр на обёртке */}
                   <g className="after-glow-wrap">
                     <path className="after-glow" d={afterPath} fill="none" strokeWidth="6.5" opacity=".20" filter={`url(#${greenGlow})`} />
                   </g>
@@ -249,8 +254,8 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
               const x = xAt(index);
               const signal = visible.after ? signals[index] : null;
               const signalDescription = signal === "crown" ? ", 100% на обе даты"
-                : signal === "up" ? ", рост достиг критического порога"
-                  : signal === "down" ? ", падение достигло критического порога" : "";
+                : signal === "up" ? `, улучшение достигло критического порога`
+                  : signal === "down" ? `, ухудшение достигло критического порога` : "";
               return (
                 <g
                   key={id}
@@ -258,7 +263,7 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
                   className="chart-hit"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Отдел ${id}: ${formatDate(dates.before)} — ${percent(before)}, ${formatDate(dates.after)} — ${percent(after)}, изменение ${signedChange(difference(department))}${signalDescription}`}
+                  aria-label={`Отдел ${id}: ${formatDate(dates.before)} — ${formatValue(before, unitMode)}, ${formatDate(dates.after)} — ${formatValue(after, unitMode)}, изменение ${signedChange(difference(department), 2, unitMode)}${signalDescription}`}
                   aria-pressed={pinned === id}
                   onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(id); }}
                   onPointerLeave={() => setHovered(null)}
@@ -293,12 +298,20 @@ export default function AvailabilityChart({ pinned, onPin }: ChartProps) {
               aria-hidden="true"
             >
               <div className="chart-tooltip-title">Отдел {activeItem.id}</div>
-              {visible.before && <div><span>{formatDate(dates.before)}</span><strong>{percent(activeItem.before)}</strong></div>}
-              {visible.after && <div><span>{formatDate(dates.after)}</span><strong>{percent(activeItem.after)}</strong></div>}
-              <div className={`chart-tooltip-change ${difference(activeItem) < 0 ? "is-down" : "is-up"}`}>
-                {difference(activeItem) < 0 ? <ArrowDownRight /> : difference(activeItem) > 0 ? <ArrowUpRight /> : <Minus />}
-                {signedChange(difference(activeItem))}
-              </div>
+              {visible.before && <div><span>{formatDate(dates.before)}</span><strong>{formatValue(activeItem.before, unitMode)}</strong></div>}
+              {visible.after && <div><span>{formatDate(dates.after)}</span><strong>{formatValue(activeItem.after, unitMode)}</strong></div>}
+              {(() => {
+                const diff = difference(activeItem);
+                const isGood = unitMode === "pieces" ? diff < 0 : diff > 0;
+                const isBad = unitMode === "pieces" ? diff > 0 : diff < 0;
+                const changeClass = isGood ? "is-up" : isBad ? "is-down" : "";
+                return (
+                  <div className={`chart-tooltip-change ${changeClass}`}>
+                    {diff < 0 ? <ArrowDownRight /> : diff > 0 ? <ArrowUpRight /> : <Minus />}
+                    {signedChange(diff, 2, unitMode)}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>

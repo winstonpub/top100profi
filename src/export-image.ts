@@ -1,4 +1,5 @@
 import { domToCanvas } from "modern-screenshot";
+import { fitReportTitle } from "./title-fit";
 
 export type ImageFormat = "png" | "webp" | "jpg";
 
@@ -47,6 +48,9 @@ const INHERITED = [
 
 /** Браузер не умеет кодировать выбранный формат (например, WebP в Safari). */
 export class UnsupportedFormatError extends Error {}
+
+/** Браузер или окружение не поддерживает запись изображений в буфер обмена. */
+export class UnsupportedClipboardError extends Error {}
 
 function wait(ms: number) {
   return new Promise<void>((resolve) => {
@@ -322,7 +326,11 @@ export async function renderReport(source: HTMLElement): Promise<HTMLCanvasEleme
   document.body.append(frame);
 
   try {
+    // Дожидаемся шрифтов, затем укладываем название в ширину панелей «Лидеры / Отстающие»
+    // точно так же, как на странице.
     await settle(copy);
+    fitReportTitle(copy);
+    await nextFrame();
     const height = Math.ceil(copy.getBoundingClientRect().height);
     const deep = getComputedStyle(copy).getPropertyValue("--bg-deep").trim();
     const backdrop = /^#[0-9a-f]{6}$/i.test(deep) ? deep : DEFAULT_BACKDROP;
@@ -359,4 +367,35 @@ export function saveBlob(blob: Blob, fileName: string, host: HTMLElement = docum
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * Копирует срендеренный холст в системный буфер обмена в формате PNG.
+ * Передаёт Promise<Blob> сразу в момент клика (требование Safari/WebKit),
+ * с запасным вариантом через готовый Blob для старых версий браузеров.
+ */
+export async function copyCanvasToClipboard(getCanvas: () => Promise<HTMLCanvasElement>): Promise<HTMLCanvasElement> {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+    throw new UnsupportedClipboardError("Буфер обмена недоступен");
+  }
+  let resolvedCanvas: HTMLCanvasElement | null = null;
+  const pngPromise = (async () => {
+    const canvas = await getCanvas();
+    resolvedCanvas = canvas;
+    return encodeCanvas(canvas, "png");
+  })();
+  pngPromise.catch(() => undefined);
+
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": pngPromise })]);
+  } catch (firstError) {
+    if (firstError instanceof TypeError) {
+      const blob = await pngPromise;
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    } else {
+      throw firstError;
+    }
+  }
+
+  return resolvedCanvas ?? await getCanvas();
 }
