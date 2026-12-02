@@ -8,8 +8,6 @@ import ReportDialog from "./ReportDialog";
 import SettingsDialog from "./SettingsDialog";
 import StyleDialog from "./StyleDialog";
 import logoUrl from "./assets/logo.svg";
-import laggardImage from "./assets/images/laggard.webp";
-import leaderImage from "./assets/images/leader.webp";
 import starImage from "./assets/images/star.webp";
 import trophyImage from "./assets/images/trophy.webp";
 import warningImage from "./assets/images/warning.webp";
@@ -29,6 +27,8 @@ import type { Department } from "./dashboard-data";
 import { useReport } from "./report-context";
 import { DEFAULT_BACKDROP, getBackdropClass, loadBackdrop, saveBackdrop } from "./backdrops";
 import type { BackdropId } from "./backdrops";
+import { DEFAULT_CHARACTER, getCharacter, loadCharacter, saveCharacter } from "./characters";
+import type { Character, CharacterId } from "./characters";
 import { DEFAULT_FILLING, loadFilling, saveFilling } from "./fillings";
 import type { FillingId } from "./fillings";
 import { DEFAULT_NEON, loadNeon, saveNeon } from "./neon";
@@ -78,10 +78,12 @@ function Summary() {
 type RankPanelProps = {
   variant: "leader" | "risk";
   entries: Department[];
+  /** Выбранный персонаж: его картинки ставятся в панель. */
+  character: Character;
   onSelect: (item: Department) => void;
 };
 
-function RankPanel({ variant, entries, onSelect }: RankPanelProps) {
+function RankPanel({ variant, entries, character, onSelect }: RankPanelProps) {
   const { dates, departments, signatures, unitMode, rankMode } = useReport();
   const places = rankPlaces(departments, unitMode, rankMode);
   const isLeader = variant === "leader";
@@ -139,7 +141,7 @@ function RankPanel({ variant, entries, onSelect }: RankPanelProps) {
             <ArrowDown className="rank-arrow rank-arrow--low" strokeWidth={1.45} />
           </>
         )}
-        <img className="rank-person" src={isLeader ? leaderImage : laggardImage} alt="" width={isLeader ? 579 : 659} height={1050} fetchPriority="high" />
+        <img className="rank-person" src={isLeader ? character.leader : character.laggard} alt="" width={isLeader ? 579 : 659} height={1050} fetchPriority="high" />
         <img className="rank-emblem" src={isLeader ? trophyImage : warningImage} alt="" />
       </div>
     </article>
@@ -157,10 +159,12 @@ export default function App() {
   const [themeId, setThemeId] = useState<ThemeId>(loadTheme);
   const [backdropId, setBackdropId] = useState<BackdropId>(loadBackdrop);
   const [fillingId, setFillingId] = useState<FillingId>(loadFilling);
+  const [characterId, setCharacterId] = useState<CharacterId>(loadCharacter);
   const [neon, setNeon] = useState<NeonSettings>(loadNeon);
   /** Закреплённый выбор: закрытие окна без «Сохранить» возвращает предпросмотр. */
-  const savedStyles = useRef({ theme: themeId, backdrop: backdropId, filling: fillingId, neon });
+  const savedStyles = useRef({ theme: themeId, backdrop: backdropId, filling: fillingId, character: characterId, neon });
   const [pinned, setPinned] = useState<number | null>(null);
+  const character = getCharacter(characterId);
 
   /**
    * Обе строки названия подгоняются под ширину панелей «Лидеры / Отстающие»:
@@ -187,20 +191,22 @@ export default function App() {
     };
   }, [reportTitle.line1, reportTitle.line2, departments, unitMode, rankMode]);
 
-  /** Цвет, фон, наполнение и неон применяются сразу как предпросмотр; сохраняются только по кнопке. */
+  /** Цвет, фон, наполнение, персонажи и неон применяются сразу как предпросмотр; сохраняются только по кнопке. */
   function closeStyles() {
     setThemeId(savedStyles.current.theme);
     setBackdropId(savedStyles.current.backdrop);
     setFillingId(savedStyles.current.filling);
+    setCharacterId(savedStyles.current.character);
     setNeon(savedStyles.current.neon);
     setStylesOpen(false);
   }
 
   function commitStyles() {
-    savedStyles.current = { theme: themeId, backdrop: backdropId, filling: fillingId, neon };
+    savedStyles.current = { theme: themeId, backdrop: backdropId, filling: fillingId, character: characterId, neon };
     saveTheme(themeId);
     saveBackdrop(backdropId);
     saveFilling(fillingId);
+    saveCharacter(characterId);
     saveNeon(neon);
     setStylesOpen(false);
   }
@@ -209,6 +215,7 @@ export default function App() {
     setThemeId(DEFAULT_THEME);
     setBackdropId(DEFAULT_BACKDROP);
     setFillingId(DEFAULT_FILLING);
+    setCharacterId(DEFAULT_CHARACTER);
     setNeon(DEFAULT_NEON);
   }
 
@@ -276,8 +283,8 @@ export default function App() {
             </header>
 
             <section className="rank-grid" aria-label="Рейтинг отделов" ref={rankGrid}>
-              <RankPanel variant="leader" entries={leaders} onSelect={setSelected} />
-              <RankPanel variant="risk" entries={laggards} onSelect={setSelected} />
+              <RankPanel variant="leader" entries={leaders} character={character} onSelect={setSelected} />
+              <RankPanel variant="risk" entries={laggards} character={character} onSelect={setSelected} />
             </section>
 
             <AvailabilityChart pinned={pinned} onPin={setPinned} />
@@ -292,11 +299,13 @@ export default function App() {
         themeId={themeId}
         backdropId={backdropId}
         fillingId={fillingId}
+        characterId={characterId}
         neon={neon}
         onClose={closeStyles}
         onPreview={setThemeId}
         onPreviewBackdrop={setBackdropId}
         onPreviewFilling={setFillingId}
+        onPreviewCharacter={setCharacterId}
         onPreviewNeon={(key, value) => setNeon((previous) => ({ ...previous, [key]: value }))}
         onReset={resetStyles}
         onCommit={commitStyles}

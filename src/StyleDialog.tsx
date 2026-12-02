@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { backdrops } from "./backdrops";
 import type { BackdropId } from "./backdrops";
+import { characters } from "./characters";
+import type { CharacterId } from "./characters";
 import Filling from "./Filling";
 import { fillings } from "./fillings";
 import type { FillingId } from "./fillings";
@@ -17,18 +19,20 @@ type Props = {
   themeId: ThemeId;
   backdropId: BackdropId;
   fillingId: FillingId;
+  characterId: CharacterId;
   neon: NeonSettings;
   onClose: () => void;
   onPreview: (id: ThemeId) => void;
   onPreviewBackdrop: (id: BackdropId) => void;
   onPreviewFilling: (id: FillingId) => void;
+  onPreviewCharacter: (id: CharacterId) => void;
   onPreviewNeon: (key: keyof NeonSettings, value: number) => void;
   onReset: () => void;
   onCommit: () => void;
 };
 
 export default function StyleDialog({
-  open, themeId, backdropId, fillingId, neon, onClose, onPreview, onPreviewBackdrop, onPreviewFilling, onPreviewNeon, onReset, onCommit,
+  open, themeId, backdropId, fillingId, characterId, neon, onClose, onPreview, onPreviewBackdrop, onPreviewFilling, onPreviewCharacter, onPreviewNeon, onReset, onCommit,
 }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -117,6 +121,23 @@ export default function StyleDialog({
                 </span>
                 {filling.id === fillingId && <Check size={16} strokeWidth={2.6} />}
               </span>
+            </button>
+          ))}
+        </div>
+
+        <h2 className="styles-heading" id="characters-label">Персонажи</h2>
+
+        <div className="character-grid" role="group" aria-labelledby="characters-label">
+          {characters.map((character) => (
+            <button
+              key={character.id}
+              type="button"
+              className="character-card"
+              aria-pressed={character.id === characterId}
+              onClick={() => onPreviewCharacter(character.id)}
+            >
+              {character.id === characterId && <Check size={15} strokeWidth={2.6} aria-hidden="true" />}
+              {character.name}
             </button>
           ))}
         </div>

@@ -535,6 +535,40 @@ body:has(.report-dialog[open]) { overflow: hidden; }
   text-align: right;
 }
 
+/* Блок «Персонажи»: четыре кнопки выбора картинок для панелей «Лидеры» и «Отстающие». */
+.character-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.character-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 8px 10px;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-surface);
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.character-card:hover { border-color: var(--ui-accent); }
+
+.character-card[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 2px var(--ui-ring);
+}
+
+.character-card > svg { flex-shrink: 0; color: var(--ui-accent); }
+
 /* ── Скачать ───────────────────────────────── */
 
 .report-dialog--download { width: min(650px, calc(100% - 32px)); }
@@ -582,6 +616,7 @@ body:has(.report-dialog[open]) { overflow: hidden; }
 
 @media (max-width: 560px) {
   .neon-grid { grid-template-columns: 1fr; }
+  .character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
